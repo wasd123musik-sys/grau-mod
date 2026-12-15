@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "graumod",
+  "version": "1.0.0",
+  "name": "Grau-Mod",
+  "description": "Alle Bloecke sind einfach grau und das Inventar ist durchsichtig.",
+  "authors": ["wasd123musik-sys", "Claude"],
+  "license": "MIT",
+  "environment": "client",
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "MC_VERSION_PLACEHOLDER"
+  }
+}

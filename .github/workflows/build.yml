@@ -1,0 +1,63 @@
+name: Mod bauen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  MC_VERSION: "26.3"
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pillow installieren
+        run: pip install pillow
+
+      - name: Minecraft-Client herunterladen
+        run: |
+          set -e
+          curl -sSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json -o manifest.json
+          URL=$(python3 -c "import json,os;m=json.load(open('manifest.json'));print(next(v['url'] for v in m['versions'] if v['id']==os.environ['MC_VERSION']))")
+          curl -sSL "$URL" -o version.json
+          CLIENT=$(python3 -c "import json;print(json.load(open('version.json'))['downloads']['client']['url'])")
+          curl -sSL "$CLIENT" -o client.jar
+          ls -la client.jar
+
+      - name: Mod bauen
+        run: |
+          mkdir -p ausgabe
+          python3 tools/make_mod.py client.jar mod "ausgabe/grau-mod-${MC_VERSION}.jar" "$MC_VERSION" 2>&1 | tee ausgabe/build-log.txt
+          echo "Inhalt der Mod:" >> ausgabe/build-log.txt
+          unzip -l "ausgabe/grau-mod-${MC_VERSION}.jar" | tail -n 3 >> ausgabe/build-log.txt
+
+      - name: Ergebnis im Branch "build" speichern
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp -r ausgabe/. /tmp/out/ 2>/dev/null || true
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan build
+          git rm -rf . > /dev/null
+          cp -r /tmp/out/. .
+          echo "Lauf: ${GITHUB_RUN_ID}" > lauf.txt
+          git add -A
+          git commit -m "Build ${GITHUB_RUN_ID}"
+          git push -f origin build
+
+      - name: Release erstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Grau-Mod ${{ env.MC_VERSION }} (Build ${{ github.run_number }})
+          files: ausgabe/grau-mod-${{ env.MC_VERSION }}.jar
