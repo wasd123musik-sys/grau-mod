@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Abilities;
 import java.util.UUID;
 
 /**
- * Flug-Mod: F11 schaltet das Fliegen an/aus.
+ * Flug-Mod: Ue schaltet das Fliegen an/aus (nur mit OP-Rechten oder im Einzelspieler).
  * Wenn an: zweimal Springen = fliegen (wie im Kreativ-Modus).
  * V oeffnet die Leiste fuer die Geschwindigkeit.
  */
@@ -24,6 +24,9 @@ public class FlugModClient implements ClientModInitializer {
     public static final float NORMAL_TEMPO = 0.05f;
 
     public static boolean an = false;
+
+    /** Taste rechts neben P - auf deutscher Tastatur das Ue. */
+    private static final int TASTE_UE = 47;
 
     private static KeyMapping umschaltTaste;
     private static KeyMapping tempoTaste;
@@ -36,7 +39,7 @@ public class FlugModClient implements ClientModInitializer {
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("flugmod", "flug"));
 
         umschaltTaste = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.flugmod.umschalten", InputConstants.KEY_F11, kategorie));
+                "key.flugmod.umschalten", TASTE_UE, kategorie));
         tempoTaste = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.flugmod.tempo", InputConstants.KEY_V, kategorie));
 
@@ -45,6 +48,11 @@ public class FlugModClient implements ClientModInitializer {
 
     private static void tick(Minecraft mc) {
         while (umschaltTaste.consumeClick()) {
+            if (!an && !darfFliegen(mc)) {
+                mc.gui.hud.setOverlayMessage(Component.literal(
+                        "\u00a7cFliegen geht nur mit OP-Rechten auf diesem Server"), false);
+                continue;
+            }
             an = !an;
             mc.gui.hud.setOverlayMessage(Component.literal(an
                     ? "§aFliegen: AN §7(2x Springen zum Fliegen, V = Tempo)"
@@ -61,6 +69,14 @@ public class FlugModClient implements ClientModInitializer {
 
         LocalPlayer spieler = mc.player;
         if (spieler == null || !an) {
+            return;
+        }
+        if (!darfFliegen(mc)) {
+            // OP weg (oder anderer Server) -> Fliegen automatisch aus
+            an = false;
+            ausschalten(mc);
+            mc.gui.hud.setOverlayMessage(Component.literal(
+                    "\u00a7cKeine OP-Rechte - Fliegen ist jetzt aus"), false);
             return;
         }
 
@@ -114,6 +130,15 @@ public class FlugModClient implements ClientModInitializer {
                 sp.onUpdateAbilities();
             }
         });
+    }
+
+    /** Einzelspieler: immer erlaubt. Server: nur mit OP-Rechten (Stufe 2 oder hoeher). */
+    private static boolean darfFliegen(Minecraft mc) {
+        if (mc.getSingleplayerServer() != null) {
+            return true;
+        }
+        LocalPlayer spieler = mc.player;
+        return spieler != null && spieler.hasPermissions(2);
     }
 
     private static boolean istKreativ(boolean kreativ, boolean zuschauer) {

@@ -48,7 +48,7 @@ jobs:
         run: |
           set -o pipefail
           gradle build --no-daemon 2>&1 | tee ../ausgabe/build-log.txt
-          cp build/libs/flug-mod-1.1.0.jar ../ausgabe/flug-mod-${MC_VERSION}.jar
+          cp build/libs/flug-mod-1.2.0.jar ../ausgabe/flug-mod-${MC_VERSION}.jar
 
       - name: Infos zu Minecraft-Klassen sammeln
         if: always()
@@ -58,7 +58,8 @@ jobs:
           for K in net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' \
                    net.minecraft.world.entity.player.Abilities \
                    net.minecraft.client.gui.components.AbstractSliderButton \
-                   net.minecraft.client.gui.Hud com.mojang.blaze3d.platform.InputConstants; do
+                   net.minecraft.client.gui.Hud com.mojang.blaze3d.platform.InputConstants \
+                   net.minecraft.world.entity.player.Player net.minecraft.client.player.LocalPlayer net.minecraft.world.entity.Entity; do
             echo "===== $K" >> ausgabe/klassen.txt
             javap -cp "$JAR" -p -constants "$K" >> ausgabe/klassen.txt 2>&1 || true
           done

@@ -3,7 +3,7 @@
   "id": "flugmod",
   "version": "${version}",
   "name": "Flug-Mod",
-  "description": "F11 schaltet Fliegen an/aus (2x Springen), V oeffnet die Tempo-Leiste.",
+  "description": "UE schaltet Fliegen an/aus (nur mit OP oder im Einzelspieler), 2x Springen fliegt, V oeffnet die Tempo-Leiste.",
   "authors": ["wasd123musik-sys", "Claude"],
   "license": "MIT",
   "environment": "client",
