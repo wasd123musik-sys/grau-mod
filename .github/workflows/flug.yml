@@ -48,7 +48,7 @@ jobs:
         run: |
           set -o pipefail
           gradle build --no-daemon 2>&1 | tee ../ausgabe/build-log.txt
-          cp build/libs/flug-mod-1.0.0.jar ../ausgabe/flug-mod-${MC_VERSION}.jar
+          cp build/libs/flug-mod-1.1.0.jar ../ausgabe/flug-mod-${MC_VERSION}.jar
 
       - name: Infos zu Minecraft-Klassen sammeln
         if: always()

@@ -60,11 +60,16 @@ public class FlugModClient implements ClientModInitializer {
         }
 
         LocalPlayer spieler = mc.player;
-        if (spieler == null || !an || istKreativ(spieler.isCreative(), spieler.isSpectator())) {
+        if (spieler == null || !an) {
             return;
         }
 
         Abilities f = spieler.getAbilities();
+        if (istKreativ(spieler.isCreative(), spieler.isSpectator())) {
+            // Im Kreativ-Modus darf man schon fliegen - hier nur das Tempo erhoehen
+            f.setFlyingSpeed(NORMAL_TEMPO * Einstellungen.tempo);
+            return;
+        }
         f.mayfly = true;
         f.setFlyingSpeed(NORMAL_TEMPO * Einstellungen.tempo);
         aufServerSetzen(mc, spieler.getUUID(), true);
@@ -72,10 +77,14 @@ public class FlugModClient implements ClientModInitializer {
 
     private static void ausschalten(Minecraft mc) {
         LocalPlayer spieler = mc.player;
-        if (spieler == null || istKreativ(spieler.isCreative(), spieler.isSpectator())) {
+        if (spieler == null) {
             return;
         }
         Abilities f = spieler.getAbilities();
+        if (istKreativ(spieler.isCreative(), spieler.isSpectator())) {
+            f.setFlyingSpeed(NORMAL_TEMPO);
+            return;
+        }
         f.mayfly = false;
         f.flying = false;
         f.setFlyingSpeed(NORMAL_TEMPO);
