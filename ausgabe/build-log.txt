@@ -1,0 +1,5 @@
+Fertig: {'bloecke': 1300, 'inventar': 26, 'hotbar': 3}
+Inhalt der Mod:
+      965  2026-12-15 14:49   assets/minecraft/textures/gui/sprites/hud/hotbar_offhand_right.png
+---------                     -------
+   208260                     1435 files
