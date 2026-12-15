@@ -59,7 +59,7 @@ jobs:
                    net.minecraft.world.entity.player.Abilities \
                    net.minecraft.client.gui.components.AbstractSliderButton \
                    net.minecraft.client.gui.Hud com.mojang.blaze3d.platform.InputConstants \
-                   net.minecraft.world.entity.player.Player net.minecraft.client.player.LocalPlayer net.minecraft.world.entity.Entity; do
+                   net.minecraft.server.permissions.PermissionSet net.minecraft.server.permissions.Permissions net.minecraft.server.permissions.PermissionLevel net.minecraft.server.permissions.LevelBasedPermissionSet; do
             echo "===== $K" >> ausgabe/klassen.txt
             javap -cp "$JAR" -p -constants "$K" >> ausgabe/klassen.txt 2>&1 || true
           done

@@ -138,7 +138,7 @@ public class FlugModClient implements ClientModInitializer {
             return true;
         }
         LocalPlayer spieler = mc.player;
-        return spieler != null && spieler.hasPermissions(2);
+        return spieler != null && spieler.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
     }
 
     private static boolean istKreativ(boolean kreativ, boolean zuschauer) {
