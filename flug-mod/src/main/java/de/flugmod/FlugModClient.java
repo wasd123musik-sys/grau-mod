@@ -3,7 +3,7 @@ package de.flugmod;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -12,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Abilities;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.UUID;
 
@@ -36,10 +35,10 @@ public class FlugModClient implements ClientModInitializer {
         KeyMapping.Category kategorie =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("flugmod", "flug"));
 
-        umschaltTaste = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.flugmod.umschalten", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F11, kategorie));
-        tempoTaste = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.flugmod.tempo", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, kategorie));
+        umschaltTaste = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.flugmod.umschalten", InputConstants.KEY_F11, kategorie));
+        tempoTaste = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.flugmod.tempo", InputConstants.KEY_V, kategorie));
 
         ClientTickEvents.END_CLIENT_TICK.register(FlugModClient::tick);
     }
@@ -47,7 +46,7 @@ public class FlugModClient implements ClientModInitializer {
     private static void tick(Minecraft mc) {
         while (umschaltTaste.consumeClick()) {
             an = !an;
-            mc.gui.setOverlayMessage(Component.literal(an
+            mc.gui.hud.setOverlayMessage(Component.literal(an
                     ? "§aFliegen: AN §7(2x Springen zum Fliegen, V = Tempo)"
                     : "§cFliegen: AUS"), false);
             if (!an) {
@@ -55,8 +54,8 @@ public class FlugModClient implements ClientModInitializer {
             }
         }
         while (tempoTaste.consumeClick()) {
-            if (mc.screen == null) {
-                mc.setScreen(new TempoScreen());
+            if (mc.gui.screen() == null) {
+                mc.gui.setScreen(new TempoScreen());
             }
         }
 
