@@ -3,6 +3,10 @@ name: Mod bauen
 on:
   push:
     branches: [main]
+    paths:
+      - "mod/**"
+      - "tools/**"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 permissions:
