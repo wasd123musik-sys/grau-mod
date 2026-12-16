@@ -18,7 +18,7 @@ import java.util.UUID;
 /**
  * Flug-Mod: Ue schaltet das Fliegen an/aus (nur mit OP-Rechten oder im Einzelspieler).
  * Wenn an: zweimal Springen = fliegen (wie im Kreativ-Modus).
- * V oeffnet die Leiste fuer die Geschwindigkeit.
+ * V oeffnet das Hauptmenue (Tempo, Auto-MLG, Kisten-ESP, Erz-X-Ray).
  */
 public class FlugModClient implements ClientModInitializer {
     public static final float NORMAL_TEMPO = 0.05f;
@@ -44,6 +44,8 @@ public class FlugModClient implements ClientModInitializer {
                 "key.flugmod.tempo", InputConstants.KEY_V, kategorie));
 
         ClientTickEvents.END_CLIENT_TICK.register(FlugModClient::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(AutoMlg::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(Markierer::tick);
     }
 
     private static void tick(Minecraft mc) {
@@ -55,7 +57,7 @@ public class FlugModClient implements ClientModInitializer {
             }
             an = !an;
             mc.gui.hud.setOverlayMessage(Component.literal(an
-                    ? "§aFliegen: AN §7(2x Springen zum Fliegen, V = Tempo)"
+                    ? "§aFliegen: AN §7(2x Springen zum Fliegen, V = Menü)"
                     : "§cFliegen: AUS"), false);
             if (!an) {
                 ausschalten(mc);
@@ -63,7 +65,7 @@ public class FlugModClient implements ClientModInitializer {
         }
         while (tempoTaste.consumeClick()) {
             if (mc.gui.screen() == null) {
-                mc.gui.setScreen(new TempoScreen());
+                mc.gui.setScreen(new HauptMenu());
             }
         }
 
@@ -132,13 +134,8 @@ public class FlugModClient implements ClientModInitializer {
         });
     }
 
-    /** Einzelspieler: immer erlaubt. Server: nur mit OP-Rechten (Stufe 2 oder hoeher). */
     private static boolean darfFliegen(Minecraft mc) {
-        if (mc.getSingleplayerServer() != null) {
-            return true;
-        }
-        LocalPlayer spieler = mc.player;
-        return spieler != null && spieler.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+        return Erlaubnis.darf(mc);
     }
 
     private static boolean istKreativ(boolean kreativ, boolean zuschauer) {

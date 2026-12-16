@@ -3,7 +3,7 @@
   "id": "flugmod",
   "version": "${version}",
   "name": "Flug-Mod",
-  "description": "UE schaltet Fliegen an/aus (nur mit OP oder im Einzelspieler), 2x Springen fliegt, V oeffnet die Tempo-Leiste.",
+  "description": "UE schaltet Fliegen an/aus (nur mit OP oder im Einzelspieler), 2x Springen fliegt, V oeffnet das Menue: Tempo, Auto-MLG, Kisten-ESP, Erz-X-Ray (alles nur mit OP oder im Einzelspieler).",
   "authors": ["wasd123musik-sys", "Claude"],
   "license": "MIT",
   "environment": "client",
