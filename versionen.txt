@@ -1,0 +1,1 @@
+Loom: 1.20.2  Fabric-API: 0.169.4+26.3  Gradle: Gradle 9.9.4
