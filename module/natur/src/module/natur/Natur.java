@@ -16,13 +16,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /** Legt das mitgelieferte Resource Pack in den Ordner "resourcepacks" und schaltet es an bzw. wieder aus. */
 public final class Natur implements Modul {
     private static final String ORDNER = "Natur-Pack";
+    /** Erhoehen, wenn sich der Maler aendert. */
+    private static final int REST_FASSUNG = 1;
     private static final String ID = "file/" + ORDNER;
 
     private Schalter busch;
@@ -31,16 +35,26 @@ public final class Natur implements Modul {
     private boolean grasGeladen;
     private Schalter laubAn;
     private Regler laubZahl;
+    private Schalter restAn;
+    private volatile boolean maltGerade;
+    private Boolean restFertig;
+    private boolean beendet;
+    private Throwable fehler;
+    private boolean gescheitert;
     private final Laub laub = new Laub();
 
     @Override
     public void start(Kontext k) throws IOException {
         busch = k.schalter("busch", "Buschige 3D-Blätter", true);
         gras = k.schalter("gras", "3D-Gras", true);
+        restAn = k.schalter("rest", "Alle übrigen Blöcke schärfer", true);
         laubAn = k.schalter("laub", "Loses Laub am Boden", true);
         laubZahl = k.regler("laubzahl", "Lose Blätter", 50, 800, 50, 300);
         k.jedenTick(mc -> {
             // Erst umstellen, wenn das Menue zu ist, damit nicht bei jedem Klick alles neu laedt
+            if (fehler != null) {
+                throw new IllegalStateException("Nachmalen ging nicht", fehler);
+            }
             laub.tick(mc, laubAn.an(), (int) laubZahl.wert());
             if ((busch.an() != buschGeladen || gras.an() != grasGeladen) && mc.gui.screen() == null && mc.gui.overlay() == null) {
                 try {
@@ -51,6 +65,55 @@ public final class Natur implements Modul {
             }
         });
         anwenden(k.mc());
+        k.jedenTick(mc -> restPruefen(k, mc));
+    }
+
+    /** Malt die uebrigen Bloecke einmal im Hintergrund, danach liegen sie fertig im Pack-Ordner. */
+    private void restPruefen(Kontext k, Minecraft mc) {
+        Path ziel = mc.getResourcePackDirectory().resolve(ORDNER);
+        Path marke = ziel.resolve("rest-" + REST_FASSUNG + ".txt");
+        if (restFertig == null) {
+            restFertig = Files.exists(marke);
+        }
+        if (maltGerade || gescheitert || restFertig || !restAn.an() || mc.gui.overlay() != null) {
+            return;
+        }
+        maltGerade = true;
+        k.meldung("§7Alle Blöcke werden nachgemalt ...");
+        Thread t = new Thread(() -> {
+            try {
+                int n = Rest.malen(mc, ziel, vonHand());
+                Files.writeString(marke, n + " Texturen");
+                mc.execute(() -> {
+                    maltGerade = false;
+                    restFertig = true;
+                    if (!beendet) {
+                        mc.reloadResourcePacks();
+                        k.meldung("§a" + n + " Texturen nachgemalt");
+                    }
+                });
+            } catch (Throwable e) {
+                mc.execute(() -> {
+                    maltGerade = false;
+                    gescheitert = true;
+                    if (!beendet) {
+                        fehler = e;
+                    }
+                });
+            }
+        }, "Natur-Pack Maler");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static Set<String> vonHand() throws IOException {
+        Set<String> s = new HashSet<>();
+        try (ZipInputStream zip = new ZipInputStream(Natur.class.getResourceAsStream("/pack.zip"))) {
+            for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
+                s.add(e.getName().substring("assets/minecraft/".length()));
+            }
+        }
+        return s;
     }
 
     private void anwenden(Minecraft mc) throws IOException {
@@ -115,6 +178,7 @@ public final class Natur implements Modul {
 
     @Override
     public void stopp(Kontext k) {
+        beendet = true;
         laub.weg();
         Minecraft mc = k.mc();
         if (!mc.isRunning()) {
