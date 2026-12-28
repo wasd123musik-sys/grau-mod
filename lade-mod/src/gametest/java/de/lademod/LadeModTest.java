@@ -57,6 +57,8 @@ public final class LadeModTest implements FabricClientGameTest {
             c.waitForScreen(LadeMenue.class);
             c.waitTicks(3);
             c.takeScreenshot("3-menue");
+            c.getInput().scroll(-1); // Licht steht unten in der Liste
+            c.waitTicks(2);
             c.clickScreenButton("§aLaden");
             warte("Licht laeuft", mc -> laeuft("licht"));
             c.waitTicks(3);
