@@ -75,6 +75,20 @@ public final class Natur implements Modul {
         if (restFertig == null) {
             restFertig = Files.exists(marke);
         }
+        if (!restAn.an() && restFertig && mc.gui.screen() == null && mc.gui.overlay() == null) {
+            try {
+                for (String s : Files.readAllLines(marke)) {
+                    Path datei = ziel.resolve("assets/minecraft/" + s);
+                    Files.deleteIfExists(datei);
+                    Files.deleteIfExists(datei.resolveSibling(datei.getFileName() + ".mcmeta"));
+                }
+                Files.delete(marke);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            restFertig = false;
+            mc.reloadResourcePacks();
+        }
         if (maltGerade || gescheitert || restFertig || !restAn.an() || mc.gui.overlay() != null) {
             return;
         }
@@ -82,8 +96,9 @@ public final class Natur implements Modul {
         k.meldung("§7Alle Blöcke werden nachgemalt ...");
         Thread t = new Thread(() -> {
             try {
-                int n = Rest.malen(mc, ziel, vonHand());
-                Files.writeString(marke, n + " Texturen");
+                List<String> fertig = Rest.malen(mc, ziel, vonHand());
+                int n = fertig.size();
+                Files.write(marke, fertig);
                 mc.execute(() -> {
                     maltGerade = false;
                     restFertig = true;

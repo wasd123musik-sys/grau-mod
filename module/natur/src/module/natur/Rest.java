@@ -11,6 +11,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -23,14 +25,14 @@ final class Rest {
     private Rest() {
     }
 
-    /** Gibt zurueck, wie viele Texturen gemalt wurden. */
-    static int malen(Minecraft mc, Path ziel, Set<String> vonHand) throws IOException {
+    /** Gibt die Pfade der gemalten Texturen zurueck. */
+    static List<String> malen(Minecraft mc, Path ziel, Set<String> vonHand) throws IOException {
         PackResources original = mc.getVanillaPackResources().fullResources();
         Map<Identifier, IoSupplier<InputStream>> alle = new TreeMap<>();
         for (String ordner : new String[]{"textures/block", "textures/entity"}) {
             original.listResources(PackType.CLIENT_RESOURCES, "minecraft", ordner, alle::put);
         }
-        int n = 0;
+        List<String> fertig = new ArrayList<>();
         for (Map.Entry<Identifier, IoSupplier<InputStream>> e : alle.entrySet()) {
             String pfad = e.getKey().getPath();
             if (!pfad.endsWith(".png") || vonHand.contains(pfad) || !istBlock(pfad)) {
@@ -81,9 +83,9 @@ final class Rest {
                     Files.writeString(datei.resolveSibling(datei.getFileName() + ".mcmeta"), text);
                 }
             }
-            n++;
+            fertig.add(pfad);
         }
-        return n;
+        return fertig;
     }
 
     /** Aus "entity" nur das, was als Block in der Welt steht. */
