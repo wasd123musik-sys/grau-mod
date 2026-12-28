@@ -17,7 +17,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Streut loses Laub unter Baeume in der Naehe und laesst es von allem wegschieben, was darueber laeuft. */
 final class Laub {
@@ -27,7 +29,11 @@ final class Laub {
     private final RandomSource zufall = RandomSource.create();
     private ClientLevel welt;
     private Vec3 wo = Vec3.ZERO;
+    /** Laubstellen, die gerade erst aufgewirbelt wurden (Ort -> frueheste naechste Zeit). */
+    private final Map<Long, Integer> aufgewirbelt = new HashMap<>();
+    private int zeit;
     private int stille;
+    private final List<Blatt> neue = new ArrayList<>();
     private int bisWind = 200;
     private int naechsteId = -80_000_000;
 
@@ -75,11 +81,16 @@ final class Laub {
             }
             return false;
         });
-        while (blaetter.size() > hoechstens) {
+        // Aufgewirbelte duerfen kurz zusaetzlich da sein
+        while (blaetter.size() > hoechstens + 60) {
             welt.removeEntity(blaetter.removeLast().getId(), Entity.RemovalReason.DISCARDED);
         }
         for (int i = 0; i < 12 && blaetter.size() < hoechstens; i++) {
             streuen(px, pz);
+        }
+        zeit++;
+        if (zeit % 200 == 0) {
+            aufgewirbelt.values().removeIf(t -> t < zeit);
         }
         stille--;
         int n = schieben();
@@ -139,7 +150,10 @@ final class Laub {
     /** Gibt zurueck, wie viele Blaetter gerade angestossen wurden. */
     private int schieben() {
         int n = 0;
-        for (Entity e : welt.entitiesForRendering()) {
+        neue.clear();
+        List<Entity> alle = new ArrayList<>(); // Kopie, weil unterwegs Blaetter dazukommen
+        welt.entitiesForRendering().forEach(alle::add);
+        for (Entity e : alle) {
             if (!(e instanceof LivingEntity) || e.isSpectator() || e.getId() < 0) {
                 continue;
             }
@@ -149,6 +163,7 @@ final class Laub {
             if (tempo < 0.02 || tempo > 3) {
                 continue;
             }
+            aufwirbeln(e, lx, lz);
             double r = e.getBbWidth() / 2 + 0.35;
             for (Blatt b : blaetter) {
                 double dx = b.getX() - e.getX();
@@ -165,7 +180,32 @@ final class Laub {
                 b.schubsen(lx * 0.45 + dx / d * k, 0.03 + Math.min(tempo, 0.5) * (0.2 + zufall.nextFloat() * 0.35), lz * 0.45 + dz / d * k);
             }
         }
+        if (!neue.isEmpty()) {
+            blaetter.addAll(neue);
+            n += neue.size();
+            wo = neue.getFirst().position();
+        }
         return n;
+    }
+
+    /** Laeuft jemand durch Laub am Boden, fliegen ein paar zusaetzliche Blaetter hoch. Der echte Block bleibt. */
+    private void aufwirbeln(Entity e, double lx, double lz) {
+        BlockPos p = BlockPos.containing(e.getX(), e.getY() + 0.05, e.getZ());
+        if (!welt.getBlockState(p).is(Blocks.LEAF_LITTER) || aufgewirbelt.getOrDefault(p.asLong(), 0) > zeit) {
+            return;
+        }
+        aufgewirbelt.put(p.asLong(), zeit + 50 + zufall.nextInt(40));
+        int n = 3 + zufall.nextInt(3);
+        for (int i = 0; i < n; i++) {
+            float w = zufall.nextFloat();
+            int sorte = w < 0.6f ? 4 : w < 0.85f ? 2 : 1;
+            Blatt b = new Blatt(welt, naechsteId--, sorte, e.getX() + lx * 2 + (zufall.nextFloat() - 0.5) * 0.7,
+                    p.getY() + 0.03, e.getZ() + lz * 2 + (zufall.nextFloat() - 0.5) * 0.7).alsWirbel();
+            b.schubsen(lx * 0.6 + (zufall.nextFloat() - 0.5) * 0.12, 0.08 + zufall.nextFloat() * 0.12,
+                    lz * 0.6 + (zufall.nextFloat() - 0.5) * 0.12);
+            welt.addEntity(b);
+            neue.add(b);
+        }
     }
 
     void weg() {

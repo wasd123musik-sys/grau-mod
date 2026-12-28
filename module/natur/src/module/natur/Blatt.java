@@ -16,6 +16,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class Blatt extends Display.ItemDisplay {
     private final float hoehe;
     private final boolean kirsche;
+    private boolean wirbel;
     private int restzeit;
     private double vx;
     private double vy;
@@ -42,7 +43,14 @@ final class Blatt extends Display.ItemDisplay {
 
     /** Kirschblueten verschwinden nach einer Weile am Boden, damit immer neue herunterrieseln koennen. */
     boolean vergangen() {
-        return kirsche && restzeit <= 0;
+        return (kirsche || wirbel) && restzeit <= 0;
+    }
+
+    /** Aus dem Laub am Boden aufgewirbelt: bleibt nur eine Weile. */
+    Blatt alsWirbel() {
+        wirbel = true;
+        restzeit = 300 + random.nextInt(300);
+        return this;
     }
 
     void schubsen(double x, double y, double z) {
