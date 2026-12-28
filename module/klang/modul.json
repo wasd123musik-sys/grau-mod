@@ -1,0 +1,8 @@
+{
+  "name": "Sound-Mod",
+  "beschreibung": "Neue Geräusche: raschelndes Laub, Wind in den Bäumen und neue Schritte auf Gras, Sand, Kies und Schnee.",
+  "version": "1.0",
+  "neu": "",
+  "klasse": "module.klang.Klang",
+  "api": 1
+}

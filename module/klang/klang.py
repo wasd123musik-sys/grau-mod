@@ -23,6 +23,17 @@ for i in range(1,7):
 for i in range(1,4):
     d=g.uniform(3.2,4.4); a,b=g.uniform(.3,.5),g.uniform(.17,.24); h=lambda t: H(a,b)(t)*(1+.35*np.sin(t*TA+PH)); TA,PH=g.uniform(14,26),g.uniform(0,6); s=rauschen(d,h,700,4200); k=knistern(d,1500,H(a,b),2000,7500)
     klaenge[f'natur/wind{i}']=fertig(s+k/k.std()*.4,.55)
+for i in range(1,6):
+    d=g.uniform(.22,.3); h1,h2=H(.15,.09),H(.5,.22); s=rauschen(d,h1,900,5200)+rauschen(d,h2,1800,8000)*.6; b=rauschen(d,H(.11,.06),60,200)*1.0
+    klaenge[f'step/sand{i}']=fertig(s+b,.5)
+for i in range(1,5):
+    d=g.uniform(.24,.32); h=lambda t:H(.14,.08)(t)+.75*H(.48,.16)(t); k=knistern(d,120,h,700,5200); kl=np.zeros(int(SR*d)); 
+    for _ in range(16):
+        p=int(g.choice(len(kl)-1500,p=(lambda q:q/q.sum())(h(np.arange(len(kl)-1500)/len(kl))))); L=1400; f=g.uniform(900,3200); kl[p:p+L]+=np.sin(2*np.pi*f*np.arange(L)/SR)*np.exp(-np.arange(L)/g.uniform(60,200))*g.uniform(.3,1)
+    klaenge[f'step/gravel{i}']=fertig(k/k.std()+kl*2.2+rauschen(d,H(.12,.06),80,260)*.9,.6)
+for i in range(1,5):
+    d=g.uniform(.3,.38); h=lambda t:np.clip(H(.34,.26)(t),0,1); N=int(SR*d); t=np.arange(N)/SR; kn=rauschen(d,h,350,1900)*(.55+.45*np.sign(np.sin(2*np.pi*(95*t+90*t*t)+g.uniform(0,6)))*.8); k=knistern(d,260,h,1500,6000)
+    klaenge[f'step/snow{i}']=fertig(kn+k/k.std()*.5,.55)
 def ogg(x):
     with tempfile.TemporaryDirectory() as t:
         p=pathlib.Path(t)/'a.ogg'; subprocess.run(['ffmpeg','-v','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a','3','-map_metadata','-1',str(p)],input=(x*32767).astype('<i2').tobytes(),check=True); return p.read_bytes()

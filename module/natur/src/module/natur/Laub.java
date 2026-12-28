@@ -2,11 +2,7 @@ package module.natur;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -14,7 +10,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,31 +23,13 @@ final class Laub {
     private final List<Blatt> blaetter = new ArrayList<>();
     private final RandomSource zufall = RandomSource.create();
     private ClientLevel welt;
-    private Vec3 wo = Vec3.ZERO;
     /** Laubstellen, die gerade erst aufgewirbelt wurden (Ort -> frueheste naechste Zeit). */
     private final Map<Long, Integer> aufgewirbelt = new HashMap<>();
     private int zeit;
-    private int stille;
     private final List<Blatt> neue = new ArrayList<>();
-    private int bisWind = 200;
     private int naechsteId = -80_000_000;
 
-    private static SoundEvent klang(String name) {
-        return SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(name));
-    }
-
-    /** Ab und zu streicht Wind durch die Blaetter in der Naehe. */
-    void wind(Minecraft mc) {
-        if (blaetter.size() < 12 || mc.isPaused() || --bisWind > 0) {
-            return;
-        }
-        bisWind = 300 + zufall.nextInt(700);
-        Blatt b = blaetter.get(zufall.nextInt(blaetter.size()));
-        mc.getSoundManager().play(new SimpleSoundInstance(klang("natur.wind"), SoundSource.AMBIENT, 0.35f,
-                0.85f + zufall.nextFloat() * 0.3f, zufall, b.getX(), b.getY() + 4, b.getZ()));
-    }
-
-    void tick(Minecraft mc, boolean an, int hoechstens, boolean toene) {
+    void tick(Minecraft mc, boolean an, int hoechstens) {
         if (mc.level != welt) {
             blaetter.clear();
             welt = mc.level;
@@ -92,16 +69,7 @@ final class Laub {
         if (zeit % 200 == 0) {
             aufgewirbelt.values().removeIf(t -> t < zeit);
         }
-        stille--;
-        int n = schieben();
-        if (toene && n > 0 && stille <= 0) {
-            stille = 5 + zufall.nextInt(4);
-            mc.getSoundManager().play(new SimpleSoundInstance(klang("natur.laub"), SoundSource.BLOCKS,
-                    Math.min(0.75f, 0.22f + n * 0.09f), 0.85f + zufall.nextFloat() * 0.35f, zufall, wo.x, wo.y, wo.z));
-        }
-        if (toene) {
-            wind(mc);
-        }
+        schieben();
     }
 
     private void streuen(double px, double pz) {
@@ -147,9 +115,7 @@ final class Laub {
         blaetter.add(b);
     }
 
-    /** Gibt zurueck, wie viele Blaetter gerade angestossen wurden. */
-    private int schieben() {
-        int n = 0;
+    private void schieben() {
         neue.clear();
         List<Entity> alle = new ArrayList<>(); // Kopie, weil unterwegs Blaetter dazukommen
         welt.entitiesForRendering().forEach(alle::add);
@@ -175,17 +141,12 @@ final class Laub {
                 }
                 double d = Math.max(0.05, Math.sqrt(d2));
                 double k = Math.min(tempo, 0.5) * (0.35 + zufall.nextFloat() * 0.35);
-                n++;
-                wo = b.position();
                 b.schubsen(lx * 0.45 + dx / d * k, 0.03 + Math.min(tempo, 0.5) * (0.2 + zufall.nextFloat() * 0.35), lz * 0.45 + dz / d * k);
             }
         }
         if (!neue.isEmpty()) {
             blaetter.addAll(neue);
-            n += neue.size();
-            wo = neue.getFirst().position();
         }
-        return n;
     }
 
     /** Laeuft jemand durch Laub am Boden, fliegen ein paar zusaetzliche Blaetter hoch. Der echte Block bleibt. */
