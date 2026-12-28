@@ -40,13 +40,25 @@
       "id": "natur",
       "name": "Natur-Pack",
       "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
-      "version": "8.0",
-      "neu": "Läuft viel flüssiger: Details nur in deiner Nähe und zuerst, wo du hinschaust. Passt sich selbst an.",
+      "version": "8.1",
+      "neu": "Macht jetzt Pause, solange das PvP-Pack an ist, und kommt danach von selbst zurück.",
       "klasse": "module.natur.Natur",
       "api": 1,
       "minecraft": "26.3",
-      "sha256": "645cacfe5d0fc3688d1cf185d5acd0a1e78f2c3005191e7de5eae9bf46ab9585",
-      "stand": "c3220e18310e74e5e77a66a22a50ee01459fab16e7af96f9776d892267273786"
+      "sha256": "9226ebe8da3b2804c9cdcb2457f6a567d990323a1e501243c31ccb0e6e9f6850",
+      "stand": "689fb664019d166ea18ba7151e90df67ab1c74c941b23b4b01ae0b0a68b4ab93"
+    },
+    {
+      "id": "pvp",
+      "name": "PvP-Pack",
+      "beschreibung": "Für viel FPS: ganz einfache Texturen, kurze Schwerter, kleine Werkzeuge, flaches Feuer. Das Natur-Pack macht so lange Pause.",
+      "version": "1.0",
+      "neu": "",
+      "klasse": "module.pvp.Pvp",
+      "api": 1,
+      "minecraft": "26.3",
+      "sha256": "d12c37806cf41723f932af63dad99206d30da705294e0821e2a50c8671ee24a2",
+      "stand": "239259a0b78601efe375a3f21fbc94dcf781270ead9752062d78e7b607aa860c"
     }
   ]
 }
