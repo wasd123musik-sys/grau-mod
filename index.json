@@ -13,6 +13,18 @@
       "stand": "835bfdf240b0f4390533b8d85fe8e05e5f0cba7b6f243b9937cc7c2f854845b8"
     },
     {
+      "id": "freecam",
+      "name": "Freecam",
+      "beschreibung": "Taste #: Deine Figur bleibt stehen, die Kamera fliegt frei, auch durch Wände. Auf Servern nur mit OP.",
+      "version": "1.0",
+      "neu": "",
+      "klasse": "module.freecam.Freecam",
+      "api": 1,
+      "minecraft": "26.3",
+      "sha256": "f3deee4ade01f44c69248dc3d2f4f84c67eef02705db1893caa43ff797919528",
+      "stand": "74f70b76e446c6cd7806ae269e6f3f131e8820ea80ef8c666a00974329222346"
+    },
+    {
       "id": "licht",
       "name": "Licht-Mod",
       "beschreibung": "Macht alles hell, auch nachts und in Höhlen. Taste G schaltet das Licht an und aus.",
