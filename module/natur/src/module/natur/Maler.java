@@ -4,6 +4,10 @@ package module.natur;
 final class Maler {
     static final int FAKTOR = 4;
 
+    private static final java.util.regex.Pattern PFLANZE = java.util.regex.Pattern.compile("poppy|dandelion|orchid|allium|bluet|tulip"
+            + "|daisy|cornflower|lily|rose|sunflower|lilac|peony|sapling|mushroom|fungus|roots|fern|grass|bush|coral|kelp|wheat"
+            + "|carrots|potatoes|beetroots|crop|cobweb|vine|fire|petals|wildflowers|sprouts|propagule|torchflower|eyeblossom");
+
     private Maler() {
     }
 
@@ -20,6 +24,19 @@ final class Maler {
         int[] z = q;
         for (int i = 0, w = b, y = h; i < 2; i++, w *= 2, y *= 2) {
             z = verdoppeln(z, w, y, kachel);
+        }
+        // Nur Pflanzen und Symbole duerfen runde Umrisse bekommen. Bei Truhen, Betten, Ruestung und Bauteilen
+        // liegen die Kanten genau aneinander, runde Ecken waeren dort Loecher.
+        if (!voll && !name.startsWith("item_") && !PFLANZE.matcher(name).find()) {
+            for (int y = 0; y < h * FAKTOR; y++) {
+                for (int x = 0; x < b * FAKTOR; x++) {
+                    int alt = q[y / FAKTOR * b + x / FAKTOR];
+                    int p = y * b * FAKTOR + x;
+                    if ((z[p] >>> 24) != (alt >>> 24)) {
+                        z[p] = alt;
+                    }
+                }
+            }
         }
         return veredeln(z, b * FAKTOR, h * FAKTOR, kachel, name);
     }

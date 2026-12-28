@@ -195,6 +195,7 @@ def wasser(M,F,fluss):
     return Image.fromarray(np.vstack(out).clip(0,255).astype('uint8'))
 tex['water_still']=wasser(64,32,False); tex['water_flow']=wasser(128,32,True); meta['water_still']=meta['water_flow']={'animation':{'frametime':2,'interpolate':True}}
 exec(open('mehr.py',encoding='utf-8').read())
+exec(open('truhen.py',encoding='utf-8').read())
 exec(open('uebergang.py',encoding='utf-8').read())
 # ---------- einpacken
 J=json.dumps
@@ -206,6 +207,7 @@ def png(i):
     if i.mode=='RGB': i=i.quantize(224,Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
     i.save(b,'PNG',optimize=False); return b.getvalue()
 o={f'textures/block/{k}.png':png(i) for k,i in tex.items()}
+for k,i in extra.items(): o[f'textures/entity/chest/{k}.png']=png(i)
 for k,m in meta.items(): o[f'textures/block/{k}.png.mcmeta']=J(m)
 # Farben der Biome: satter, aber nicht giftig
 def karte(kalt,nass,trocken):

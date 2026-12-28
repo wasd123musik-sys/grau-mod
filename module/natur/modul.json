@@ -1,8 +1,8 @@
 {
   "name": "Natur-Pack",
   "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
-  "version": "8.1",
-  "neu": "Macht jetzt Pause, solange das PvP-Pack an ist, und kommt danach von selbst zurück.",
+  "version": "8.2",
+  "neu": "Truhe und Endertruhe neu gemalt, keine Löcher mehr an den Kanten.",
   "klasse": "module.natur.Natur",
   "api": 1
 }
