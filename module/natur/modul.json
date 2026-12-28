@@ -1,0 +1,8 @@
+{
+  "name": "Natur-Pack",
+  "beschreibung": "Texture Pack: Gras, Erde, Sand, Kies und Blätter sehen feiner und natürlicher aus.",
+  "version": "1.0",
+  "neu": "",
+  "klasse": "module.natur.Natur",
+  "api": 1
+}

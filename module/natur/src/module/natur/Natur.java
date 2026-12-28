@@ -1,0 +1,89 @@
+package module.natur;
+
+import de.lademod.api.Kontext;
+import de.lademod.api.Modul;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.PackRepository;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/** Legt das mitgelieferte Resource Pack in den Ordner "resourcepacks" und schaltet es an bzw. wieder aus. */
+public final class Natur implements Modul {
+    private static final String ORDNER = "Natur-Pack";
+    private static final String ID = "file/" + ORDNER;
+
+    @Override
+    public void start(Kontext k) throws IOException {
+        Minecraft mc = k.mc();
+        boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER));
+        PackRepository r = mc.getResourcePackRepository();
+        boolean warAn = r.getSelectedIds().contains(ID);
+        if (warAn && !neu) {
+            return; // normaler Spielstart, alles schon da
+        }
+        r.reload();
+        if (!r.isAvailable(ID)) {
+            throw new IOException("Minecraft erkennt das Pack nicht");
+        }
+        List<String> liste = new ArrayList<>(r.getSelectedIds());
+        liste.remove(ID);
+        liste.add(ID); // ganz oben
+        r.setSelected(liste);
+        mc.options.updateResourcePacks(r); // laedt neu, wenn sich die Auswahl geaendert hat
+        if (warAn) {
+            mc.reloadResourcePacks();
+        }
+    }
+
+    /** true, wenn sich eine Datei geaendert hat. */
+    private static boolean auspacken(Path ziel) throws IOException {
+        int format = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES).major();
+        String meta = "{\"pack\":{\"description\":\"Natur-Pack (Lade-Mod)\",\"min_format\":" + format
+                + ",\"max_format\":" + format + "}}";
+        boolean neu = schreiben(ziel.resolve("pack.mcmeta"), meta.getBytes(StandardCharsets.UTF_8));
+        InputStream in = Natur.class.getResourceAsStream("/pack.zip");
+        if (in == null) {
+            throw new IOException("pack.zip fehlt im Modul");
+        }
+        try (ZipInputStream zip = new ZipInputStream(in)) {
+            for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
+                neu |= schreiben(ziel.resolve(e.getName()), zip.readAllBytes());
+            }
+        }
+        return neu;
+    }
+
+    private static boolean schreiben(Path datei, byte[] daten) throws IOException {
+        if (Files.exists(datei) && Arrays.equals(Files.readAllBytes(datei), daten)) {
+            return false;
+        }
+        Files.createDirectories(datei.getParent());
+        Files.write(datei, daten);
+        return true;
+    }
+
+    @Override
+    public void stopp(Kontext k) {
+        Minecraft mc = k.mc();
+        if (!mc.isRunning()) {
+            return; // Spiel wird beendet: Pack bleibt fuer den naechsten Start ausgewaehlt
+        }
+        PackRepository r = mc.getResourcePackRepository();
+        List<String> liste = new ArrayList<>(r.getSelectedIds());
+        if (liste.remove(ID)) {
+            r.setSelected(liste);
+            mc.options.updateResourcePacks(r);
+        }
+    }
+}
