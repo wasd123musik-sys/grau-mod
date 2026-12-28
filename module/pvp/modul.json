@@ -1,0 +1,8 @@
+{
+  "name": "PvP-Pack",
+  "beschreibung": "Für viel FPS: ganz einfache Texturen, kurze Schwerter, kleine Werkzeuge, flaches Feuer. Das Natur-Pack macht so lange Pause.",
+  "version": "1.0",
+  "neu": "",
+  "klasse": "module.pvp.Pvp",
+  "api": 1
+}

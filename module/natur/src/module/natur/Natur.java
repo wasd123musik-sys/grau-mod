@@ -40,6 +40,7 @@ public final class Natur implements Modul {
     private volatile boolean maltGerade;
     private Boolean restFertig;
     private boolean beendet;
+    private boolean pause;
     private Throwable fehler;
     private boolean gescheitert;
     private Regler weite;
@@ -63,6 +64,23 @@ public final class Natur implements Modul {
             if (fehler != null) {
                 throw new IllegalStateException("Nachmalen ging nicht", fehler);
             }
+            if (pvp(mc)) {
+                pause = true;
+                laub.tick(mc, false, 0);
+                return;
+            }
+            if (pause) {
+                if (mc.gui.overlay() != null) {
+                    return;
+                }
+                pause = false;
+                try {
+                    anwenden(mc);
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+                return;
+            }
             naehe.tick(mc, (int) weite.wert(), automatisch.an());
             laub.tick(mc, laubAn.an(), (int) laubZahl.wert());
             if ((busch.an() != buschGeladen || weich.an() != Uebergang.an || gras.an() != grasGeladen) && mc.gui.screen() == null && mc.gui.overlay() == null) {
@@ -73,12 +91,19 @@ public final class Natur implements Modul {
                 }
             }
         });
-        anwenden(k.mc());
+        if (pvp(k.mc())) {
+            pause = true;
+        } else {
+            anwenden(k.mc());
+        }
         k.jedenTick(mc -> restPruefen(k, mc));
     }
 
     /** Malt die uebrigen Bloecke einmal im Hintergrund, danach liegen sie fertig im Pack-Ordner. */
     private void restPruefen(Kontext k, Minecraft mc) {
+        if (pause) {
+            return;
+        }
         Path ziel = mc.getResourcePackDirectory().resolve(ORDNER);
         Path marke = ziel.resolve("rest-" + REST_FASSUNG + ".txt");
         if (restFertig == null) {
@@ -138,6 +163,11 @@ public final class Natur implements Modul {
             }
         }
         return s;
+    }
+
+    /** Ist gerade das PvP-Pack an? Dann ruht das Natur-Pack ganz. */
+    private static boolean pvp(Minecraft mc) {
+        return mc.getResourcePackRepository().getSelectedIds().contains("file/PvP-Pack");
     }
 
     private void anwenden(Minecraft mc) throws IOException {

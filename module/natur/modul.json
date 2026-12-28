@@ -1,8 +1,8 @@
 {
   "name": "Natur-Pack",
   "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
-  "version": "8.0",
-  "neu": "Läuft viel flüssiger: Details nur in deiner Nähe und zuerst, wo du hinschaust. Passt sich selbst an.",
+  "version": "8.1",
+  "neu": "Macht jetzt Pause, solange das PvP-Pack an ist, und kommt danach von selbst zurück.",
   "klasse": "module.natur.Natur",
   "api": 1
 }
