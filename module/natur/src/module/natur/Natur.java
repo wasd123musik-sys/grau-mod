@@ -2,6 +2,7 @@ package module.natur;
 
 import de.lademod.api.Kontext;
 import de.lademod.api.Modul;
+import de.lademod.api.Regler;
 import de.lademod.api.Schalter;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
@@ -26,13 +27,22 @@ public final class Natur implements Modul {
 
     private Schalter busch;
     private boolean buschGeladen;
+    private Schalter gras;
+    private boolean grasGeladen;
+    private Schalter laubAn;
+    private Regler laubZahl;
+    private final Laub laub = new Laub();
 
     @Override
     public void start(Kontext k) throws IOException {
         busch = k.schalter("busch", "Buschige 3D-Blätter", true);
+        gras = k.schalter("gras", "3D-Gras", true);
+        laubAn = k.schalter("laub", "Loses Laub am Boden", true);
+        laubZahl = k.regler("laubzahl", "Lose Blätter", 50, 800, 50, 300);
         k.jedenTick(mc -> {
             // Erst umstellen, wenn das Menue zu ist, damit nicht bei jedem Klick alles neu laedt
-            if (busch.an() != buschGeladen && mc.gui.screen() == null && mc.gui.overlay() == null) {
+            laub.tick(mc, laubAn.an(), (int) laubZahl.wert());
+            if ((busch.an() != buschGeladen || gras.an() != grasGeladen) && mc.gui.screen() == null && mc.gui.overlay() == null) {
                 try {
                     anwenden(mc);
                 } catch (IOException e) {
@@ -45,7 +55,8 @@ public final class Natur implements Modul {
 
     private void anwenden(Minecraft mc) throws IOException {
         buschGeladen = busch.an();
-        boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER), buschGeladen);
+        grasGeladen = gras.an();
+        boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER), buschGeladen, grasGeladen);
         PackRepository r = mc.getResourcePackRepository();
         boolean warAn = r.getSelectedIds().contains(ID);
         if (warAn && !neu) {
@@ -66,13 +77,14 @@ public final class Natur implements Modul {
     }
 
     /** true, wenn sich eine Datei geaendert hat. */
-    private static boolean auspacken(Path ziel, boolean busch) throws IOException {
+    private static boolean auspacken(Path ziel, boolean busch, boolean gras) throws IOException {
         int format = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES).major();
         String meta = "{\"pack\":{\"description\":\"Natur-Pack (Lade-Mod)\",\"min_format\":" + format
                 + ",\"max_format\":" + format + "}}";
         boolean neu = schreiben(ziel.resolve("pack.mcmeta"), meta.getBytes(StandardCharsets.UTF_8));
         neu |= zip("/pack.zip", ziel, true);
         neu |= zip("/busch.zip", ziel, busch);
+        neu |= zip("/gras.zip", ziel, gras);
         return neu;
     }
 
@@ -103,6 +115,7 @@ public final class Natur implements Modul {
 
     @Override
     public void stopp(Kontext k) {
+        laub.weg();
         Minecraft mc = k.mc();
         if (!mc.isRunning()) {
             return; // Spiel wird beendet: Pack bleibt fuer den naechsten Start ausgewaehlt

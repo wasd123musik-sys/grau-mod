@@ -1,8 +1,8 @@
 {
   "name": "Natur-Pack",
-  "beschreibung": "Texture Pack: Natur, Stein, Erze, Holz und Wasser viel schöner und schärfer, mit buschigen 3D-Blättern.",
-  "version": "2.0",
-  "neu": "Viel schärfer, mit Tiefe. Buschige 3D-Blätter, neues Wasser, Stein, Erze, Holz und Bretter.",
+  "beschreibung": "Texture Pack: alles schöner und schärfer, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
+  "version": "3.0",
+  "neu": "3D-Gras, loses Laub zum Wegschieben, alle Erdblöcke passend, Tiefenschiefer und schönere Farben.",
   "klasse": "module.natur.Natur",
   "api": 1
 }
