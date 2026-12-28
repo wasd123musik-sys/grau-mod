@@ -249,7 +249,7 @@ o['blockstates/grass_block.json']=J({'variants':{'snowy=false':[{'model':B+f'nat
 packen('res/gras.zip',o)
 # ---------- Vorschau
 def farbe(i,t): a=np.asarray(i.convert('RGBA'),float).copy(); a[...,:3]*=np.array(t)/255; return Image.fromarray(a.astype('uint8'))
-G=(145,189,89); L=(119,171,47); zeig=[('white_wool',None),('red_wool',None),('light_blue_wool',None),('gray_wool',None),('lava_still',None),('oak_leaves_busch',L),('lava_flow',None),('spruce_leaves_busch',L),('cherry_leaves_busch',None),('vine',L)]
+G=(145,189,89); L=(119,171,47); zeig=[(k,None) for k in 'azalea_top azalea_side azalea_plant flowering_azalea_top flowering_azalea_side flowering_azalea_leaves_busch cave_vines_lit cave_vines_plant'.split()]
 v=Image.new('RGB',(8*260,7*260),(150,190,250))
 for j,(k,t) in enumerate(zeig):
     i=tex[k]; i=i.crop((0,0,i.width,i.width)); i=farbe(i,t) if t else i

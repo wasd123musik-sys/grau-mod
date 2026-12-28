@@ -2,7 +2,11 @@ package module.natur;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -10,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,9 +26,27 @@ final class Laub {
     private final List<Blatt> blaetter = new ArrayList<>();
     private final RandomSource zufall = RandomSource.create();
     private ClientLevel welt;
+    private Vec3 wo = Vec3.ZERO;
+    private int stille;
+    private int bisWind = 200;
     private int naechsteId = -80_000_000;
 
-    void tick(Minecraft mc, boolean an, int hoechstens) {
+    private static SoundEvent klang(String name) {
+        return SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(name));
+    }
+
+    /** Ab und zu streicht Wind durch die Blaetter in der Naehe. */
+    void wind(Minecraft mc) {
+        if (blaetter.size() < 12 || mc.isPaused() || --bisWind > 0) {
+            return;
+        }
+        bisWind = 300 + zufall.nextInt(700);
+        Blatt b = blaetter.get(zufall.nextInt(blaetter.size()));
+        mc.getSoundManager().play(new SimpleSoundInstance(klang("natur.wind"), SoundSource.AMBIENT, 0.35f,
+                0.85f + zufall.nextFloat() * 0.3f, zufall, b.getX(), b.getY() + 4, b.getZ()));
+    }
+
+    void tick(Minecraft mc, boolean an, int hoechstens, boolean toene) {
         if (mc.level != welt) {
             blaetter.clear();
             welt = mc.level;
@@ -46,7 +69,7 @@ final class Laub {
             if (b.isRemoved()) {
                 return true;
             }
-            if (dx * dx + dz * dz > (WEITE + 6) * (WEITE + 6) || Math.abs(b.getY() - mc.player.getY()) > 40) {
+            if (b.vergangen() || dx * dx + dz * dz > (WEITE + 6) * (WEITE + 6) || Math.abs(b.getY() - mc.player.getY()) > 40) {
                 welt.removeEntity(b.getId(), Entity.RemovalReason.DISCARDED);
                 return true;
             }
@@ -58,7 +81,16 @@ final class Laub {
         for (int i = 0; i < 12 && blaetter.size() < hoechstens; i++) {
             streuen(px, pz);
         }
-        schieben();
+        stille--;
+        int n = schieben();
+        if (toene && n > 0 && stille <= 0) {
+            stille = 5 + zufall.nextInt(4);
+            mc.getSoundManager().play(new SimpleSoundInstance(klang("natur.laub"), SoundSource.BLOCKS,
+                    Math.min(0.75f, 0.22f + n * 0.09f), 0.85f + zufall.nextFloat() * 0.35f, zufall, wo.x, wo.y, wo.z));
+        }
+        if (toene) {
+            wind(mc);
+        }
     }
 
     private void streuen(double px, double pz) {
@@ -97,13 +129,16 @@ final class Laub {
             sorte = w < 0.34f ? 0 : w < 0.54f ? 1 : w < 0.7f ? 2 : w < 0.8f ? 3 : 4;
         }
         // Die meisten liegen schon, ein paar segeln gerade vom Baum
-        double y = zufall.nextInt(6) == 0 ? unterKrone - 0.3 : p.getY() + 1;
+        boolean faellt = sorte == 5 ? zufall.nextInt(4) != 0 : zufall.nextInt(6) == 0;
+        double y = faellt ? unterKrone - 0.3 : p.getY() + 1;
         Blatt b = new Blatt(welt, naechsteId--, sorte, x, y, z);
         welt.addEntity(b);
         blaetter.add(b);
     }
 
-    private void schieben() {
+    /** Gibt zurueck, wie viele Blaetter gerade angestossen wurden. */
+    private int schieben() {
+        int n = 0;
         for (Entity e : welt.entitiesForRendering()) {
             if (!(e instanceof LivingEntity) || e.isSpectator() || e.getId() < 0) {
                 continue;
@@ -125,9 +160,12 @@ final class Laub {
                 }
                 double d = Math.max(0.05, Math.sqrt(d2));
                 double k = Math.min(tempo, 0.5) * (0.35 + zufall.nextFloat() * 0.35);
+                n++;
+                wo = b.position();
                 b.schubsen(lx * 0.45 + dx / d * k, 0.03 + Math.min(tempo, 0.5) * (0.2 + zufall.nextFloat() * 0.35), lz * 0.45 + dz / d * k);
             }
         }
+        return n;
     }
 
     void weg() {

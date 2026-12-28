@@ -1,8 +1,8 @@
 {
   "name": "Natur-Pack",
   "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
-  "version": "8.2",
-  "neu": "Truhe und Endertruhe neu gemalt, keine Löcher mehr an den Kanten.",
+  "version": "8.3",
+  "neu": "Rieselnde Kirschblüten, raschelndes Laub, Wind, schöne Azaleen, und die Truhe flackert nicht mehr.",
   "klasse": "module.natur.Natur",
   "api": 1
 }

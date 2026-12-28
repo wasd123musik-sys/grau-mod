@@ -31,22 +31,27 @@ def feld(w,h,art,rahm=True):
 def innenraum(w,h,art):
     W_,H_=w*Q,h*Q; y,x=np.mgrid[:H_,:W_]; ra=np.minimum(np.minimum(x,W_-1-x),np.minimum(y,H_-1-y)); f=feld(w,h,art); d=np.array((34,22,12.) if art=='holz' else (6,10,16.))
     return np.where((ra<9)[...,None],f,d*(.55+.6*np.exp(-(ra-9)/16))[...,None])
+def saum(b,br,art,rahm):
+    # Deckel und Unterteil liegen im Spiel eine Einheit uebereinander. Der oberste und unterste Streifen ist darum
+    # ueberall genau gleich, sonst flackern die beiden Bilder gegeneinander.
+    z=feld(br,10,art,rahm)[5]*.62; b=b.copy(); b[:Q]=z; b[-Q:]=z; return b
 def truhe(art,w,rot=False):
     a=np.zeros((64*Q,64*Q,4)); 
     def setz(u,v,b): h_,w_=b.shape[:2]; a[v*Q:v*Q+h_,u*Q:u*Q+w_,:3]=b; a[v*Q:v*Q+h_,u*Q:u*Q+w_,3]=255
     fr=w==14; D=14
     for v0,hoch in((0,5),(19,10)):
         for u in(D,D+w): setz(u,v0,feld(w,D,art,fr) if v0==0 else innenraum(w,D,art))
-        for u,br in((0,D),(D,w),(D+w,D),(D+w+D,w)): setz(u,v0+D,feld(br,hoch,art,True if br==D and fr else (fr or br==D)))
+        for u,br in((0,D),(D,w),(D+w,D),(D+w+D,w)): setz(u,v0+D,saum(feld(br,hoch,art,fr or br==D),br,art,fr or br==D))
     s=np.zeros((5*Q,6*Q,3)); y,x=np.mgrid[:5*Q,:6*Q]; me=np.array((178,182,190.) if art=='holz' else (60,200,176.)); me=np.array((196,60,48.)) if rot else me
     s[:]=me*(.82+.18*np.sin(x*.5))[...,None]; s*=np.where((y%(4*Q)<2)|(x%Q<1),.55,1.)[...,None]; k=(np.hypot(x%(2*Q)-Q+.5,y-Q*3)<3.2); s[k]=(20,18,20)
     a[:5*Q,:6*Q,:3]=s; a[:5*Q,:6*Q,3]=255
-    return Image.fromarray(a.clip(0,255).astype('uint8'))
+    # halb so gross reicht und flimmert in der Entfernung nicht
+    return Image.fromarray(a.clip(0,255).astype('uint8')).resize((256,256),Image.BOX)
 extra={}
 for n,rot in(('normal',False),('trapped',True)):
     extra[n]=truhe('holz',14,rot)
     for s_ in('left','right'): extra[f'{n}_{s_}']=truhe('holz',15,rot)
 extra['ender']=truhe('ender',14)
 v_=Image.new('RGB',(1560,520),(90,110,90)); 
-for j,n in enumerate(('normal','ender','normal_left')): v_.paste(extra[n],(j*520,4),extra[n])
+for j,n in enumerate(('normal','ender','normal_left')): v_.paste(extra[n].resize((512,512),0),(j*520,4),extra[n].resize((512,512),0))
 v_.save('/tmp/truhe.png')

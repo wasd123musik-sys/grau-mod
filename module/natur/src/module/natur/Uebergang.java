@@ -42,6 +42,8 @@ final class Uebergang {
     static volatile boolean gras = false;
     /** Fluffiges Laub: ausgefranste Bueschel vor jeder freien Seite eines Blaetterblocks. */
     static volatile boolean laub = false;
+    /** Azaleen-Baeumchen: bekommen kleinere Bueschel rund um die Krone. */
+    private static final Map<Block, String> STRAUCH = new IdentityHashMap<>();
     private static final Map<Block, String> LAUB = new IdentityHashMap<>();
     private static final Map<Block, Integer> STOFF = new IdentityHashMap<>();
     private static volatile Material.Baked[][] bilder;
@@ -52,13 +54,14 @@ final class Uebergang {
     private static void stoffe() {
         for (String l : new String[]{"oak", "birch", "spruce", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "azalea",
                 "pale_oak", "flowering_azalea"}) {
-            String bild = l.equals("flowering_azalea") ? "azalea" : l;
             BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace(l + "_leaves"))
-                    .ifPresent(b -> LAUB.put(b, bild + "_leaves_busch"));
+                    .ifPresent(b -> LAUB.put(b, l + "_leaves_busch"));
         }
         String[] namen = {"grass_block", "moss_block", "podzol", "mycelium", "snow_block", "crimson_nylium", "warped_nylium",
                 "gravel", "sand", "red_sand", "coarse_dirt", "rooted_dirt", "dirt", "mud", "clay", "soul_sand", "soul_soil",
                 "netherrack", "stone", "andesite", "diorite", "granite", "deepslate", "tuff", "calcite", "blackstone", "basalt", "sandstone"};
+        STRAUCH.put(Blocks.AZALEA, "azalea_leaves_busch");
+        STRAUCH.put(Blocks.FLOWERING_AZALEA, "flowering_azalea_leaves_busch");
         for (int i = 0; i < namen.length; i++) {
             eintragen(namen[i], i);
         }
@@ -88,11 +91,12 @@ final class Uebergang {
             }
             bilder = null;
             plugin.modifyBlockModelAfterBake().register((modell, c) -> {
-                String busch = LAUB.get(c.state().getBlock());
+                boolean strauch = STRAUCH.containsKey(c.state().getBlock());
+                String busch = strauch ? STRAUCH.get(c.state().getBlock()) : LAUB.get(c.state().getBlock());
                 if (laub && busch != null) {
                     Material.Baked m = c.baker().materials().get(new Material(Identifier.withDefaultNamespace("block/" + busch)),
                             () -> "Natur-Pack");
-                    return m.sprite().contents().name().getPath().contains("_busch") ? new LaubModell(modell, m) : modell;
+                    return m.sprite().contents().name().getPath().contains("_busch") ? new LaubModell(modell, m, strauch) : modell;
                 }
                 if (!(an || gras && c.state().is(Blocks.GRASS_BLOCK)) || !STOFF.containsKey(c.state().getBlock())) {
                     return modell;
@@ -142,9 +146,11 @@ final class Uebergang {
 
     private static final class LaubModell extends WrapperBlockStateModel {
         private final Material.Baked bild;
+        private final boolean strauch;
 
-        LaubModell(BlockStateModel m, Material.Baked bild) {
+        LaubModell(BlockStateModel m, Material.Baked bild, boolean strauch) {
             super(m);
+            this.strauch = strauch;
             this.bild = bild;
         }
 
@@ -158,6 +164,18 @@ final class Uebergang {
                               Predicate<Direction> verdeckt) {
             if (!laub) {
                 super.emitQuads(q, welt, pos, s, z, verdeckt);
+                return;
+            }
+            if (strauch) {
+                super.emitQuads(q, welt, pos, s, z, verdeckt);
+                if (Naehe.nah(pos)) {
+                    RandomSource w = RandomSource.create(pos.asLong() * 31 + 7);
+                    for (Direction d : Direction.values()) {
+                        if (d != Direction.DOWN) {
+                            bueschel(q, d, w, d == Direction.UP ? 0.03f : -0.02f);
+                        }
+                    }
+                }
                 return;
             }
             // Flaechen tief im Inneren der Krone sieht niemand: weglassen
@@ -189,6 +207,13 @@ final class Uebergang {
             float ku = (w.nextFloat() - 0.5f) * 0.5f;
             float kv = (w.nextFloat() - 0.5f) * 0.5f;
             float halb = 0.68f + w.nextFloat() * 0.14f;
+            if (strauch) {
+                halb = 0.5f;
+                if (d != Direction.UP) {
+                    m.y += 0.16f;
+                    halb = 0.4f;
+                }
+            }
             for (int i = 0; i < 4; i++) {
                 float a = i == 1 || i == 2 ? halb : -halb;
                 float b = i >= 2 ? halb : -halb;
@@ -197,7 +222,7 @@ final class Uebergang {
                 q.uv(i, a > 0 ? 1 : 0, b > 0 ? 0 : 1);
                 q.color(i, -1);
             }
-            q.cullFace(d);
+            q.cullFace(strauch ? null : d);
             q.nominalFace(d);
             q.shadeDirectionOverride(d);
             q.ambientOcclusion(TriState.FALSE);

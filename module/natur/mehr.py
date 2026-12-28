@@ -234,3 +234,34 @@ fas,_=klein(im); fas=(fas-fas.mean())/fas.std(); pol=norm(fbm(6,o=2)); hw=pol*4.
 for n,w in zip(FA,WO):
     h=sum(w)/765; z=np.array(w,float); tief=z*(.84 if h>.25 else .74); hoch=z+(255-z)*(.10 if h<.85 else .5)
     v=np.clip(.45+fas*.13+(pol-.5)*.5,0,1)[...,None]; tex[n+'_wool']=fertig(relief(tief*(1-v)+hoch*v,hw,.085),w)
+
+# ---------- Azaleen (die kleinen Baeumchen in den ueppigen Hoehlen) und Hoehlenranken
+def bluete(d,x,y,r,a0,f=((226,104,176),(250,160,214))):
+    for k in range(5):
+        a=a0+k*TAU/5; cx,cy=x+math.cos(a)*r*.62,y+math.sin(a)*r*.62; d.ellipse([cx-r*.5,cy-r*.5,cx+r*.5,cy+r*.5],fill=f[0]+(255,)); d.ellipse([cx-r*.36,cy-r*.4,cx+r*.32,cy+r*.3],fill=f[1]+(255,))
+    d.ellipse([x-r*.24,y-r*.24,x+r*.24,y+r*.24],fill=(252,226,120,255))
+def mit_blueten(i,n,r=(5,8)):
+    g=i.convert('RGBA').resize((W,W),Image.NEAREST); al=np.asarray(i)[...,3]>0; d=ImageDraw.Draw(g); P=[]; v=0
+    while len(P)<n and v<4000:
+        v+=1; x,y=R.uniform(8,120),R.uniform(8,120)
+        if al[int(y),int(x)] and all(math.dist((x,y),p)>17 for p in P): P.append((x,y)); bluete(d,x*S,y*S,R.uniform(*r)*S,R.uniform(0,TAU))
+    a=np.asarray(g.resize((N,N),Image.BOX),float).copy(); a[...,3]=np.where(a[...,3]>110,255,0); return Image.fromarray(a.astype('uint8'))
+al_=np.asarray(tex['azalea_leaves'],float).copy(); dicht=al_.copy(); lo=al_[...,3]<128; dicht[lo]=np.append(np.array((96,120,48))*.42,255)
+def az(maske,hell): b=dicht.copy(); b[...,:3]*=hell[...,None] if hasattr(hell,'ndim') else hell; b[...,3]=maske*255; return Image.fromarray(b.clip(0,255).astype('uint8'))
+ma=(rand1+fbm(7)*2.6+fbm(22)*1.4)>4.5; tex['azalea_top']=az(ma,1.08+.1*np.clip(fbm(3),-1,1))
+ms=(yy<80+fbm(6)[0]*5+fbm(18)*3.5)&((np.minimum(xx,N-1-xx)+fbm(12)*2)>1); tex['azalea_side']=az(ms,1.1-.0048*yy)
+im,d=leer()
+for k in(-1,1,-.35,.4,0): halm(d,W/2+k*3*S,W+3,R.uniform(80,96)*S,-math.pi/2+k*.34,k*.45,(7 if k==0 else 5)*S,150)
+c,a=klein(im,True); st=np.dstack([rampe(np.clip(c/190+rng.normal(0,.05,(N,N)),0,1),(0,(44,30,18)),(1,(148,112,72))),a*255]); lm=(yy<58+fbm(5)[0]*7+fbm(16)*4)&(np.abs(xx-64)<58+fbm(6)*4); u=dicht.copy(); u[...,:3]*=.62; tex['azalea_plant']=Image.fromarray(np.where(lm[...,None],np.dstack([u[...,:3],np.full((N,N),255.)]),st).clip(0,255).astype('uint8'))
+for q,n in(('azalea_top',11),('azalea_side',7),('azalea_leaves',8),('azalea_leaves_busch',7)): tex['flowering_'+q]=mit_blueten(tex[q],n)
+def hoehlenranke(ende,licht):
+    im=Image.new('RGBA',(W,W),(0,0,0,0)); d=ImageDraw.Draw(im); bis=.8 if ende else 1.02
+    for st,(x0,p) in enumerate(((.38,.4),(.62,2.6))):
+        fx=lambda y:(x0+.045*math.sin(y/W*TAU+p))*W; b=bis-(.12 if st and ende else 0); P=[(fx(y),y) for y in range(-6,int(W*b),8)]; d.line(P,fill=(74,96,40,255),width=int(2.2*S))
+        for i in range(int(17*b)):
+            y=(i+.5)*W/17; w=(-1)**i; a=math.pi/2+w*R.uniform(.7,1.15); L=R.uniform(14,20)*S; v=R.uniform(.75,1.2); q=Image.new('LA',(W,W),(0,0)); blatt(ImageDraw.Draw(q),fx(y)+math.cos(a)*L*.5,y+math.sin(a)*L*.5,L,9*S,a,150*v); z=np.asarray(q,float); im.alpha_composite(Image.fromarray(np.dstack([z[...,:1]*np.array((96,130,52))/150,z[...,1:]]).clip(0,255).astype('uint8')))
+        d=ImageDraw.Draw(im)
+        if licht:
+            for y in((.3,.68) if not st else (.5,)): x=fx(y*W); r=8*S; d.ellipse([x-r,y*W-r,x+r,y*W+r*1.15],fill=(206,104,20,255)); d.ellipse([x-r*.78,y*W-r*.8,x+r*.7,y*W+r*.8],fill=(252,176,52,255)); d.ellipse([x-r*.5,y*W-r*.55,x+r*.1,y*W+r*.05],fill=(255,240,170,255))
+    a=np.asarray(im.resize((N,N),Image.BOX),float).copy(); a[...,3]=np.where(a[...,3]>110,255,0); return Image.fromarray(a.astype('uint8'))
+for n,e_,l_ in(('cave_vines',1,0),('cave_vines_lit',1,1),('cave_vines_plant',0,0),('cave_vines_plant_lit',0,1)): tex[n]=hoehlenranke(e_,l_)

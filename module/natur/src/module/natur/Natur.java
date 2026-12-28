@@ -33,6 +33,8 @@ public final class Natur implements Modul {
     private boolean buschGeladen;
     private Schalter gras;
     private boolean grasGeladen;
+    private Schalter klang;
+    private boolean klangGeladen;
     private Schalter laubAn;
     private Regler laubZahl;
     private Schalter weich;
@@ -57,6 +59,7 @@ public final class Natur implements Modul {
         weich = k.schalter("weich", "Weiche Übergänge", true);
         Uebergang.anmelden();
         restAn = k.schalter("rest", "Alle übrigen Blöcke schärfer", true);
+        klang = k.schalter("klang", "Eigene Geräusche", true);
         laubAn = k.schalter("laub", "Loses Laub am Boden", true);
         laubZahl = k.regler("laubzahl", "Lose Blätter", 50, 800, 50, 150);
         k.jedenTick(mc -> {
@@ -66,7 +69,7 @@ public final class Natur implements Modul {
             }
             if (pvp(mc)) {
                 pause = true;
-                laub.tick(mc, false, 0);
+                laub.tick(mc, false, 0, false);
                 return;
             }
             if (pause) {
@@ -82,8 +85,8 @@ public final class Natur implements Modul {
                 return;
             }
             naehe.tick(mc, (int) weite.wert(), automatisch.an());
-            laub.tick(mc, laubAn.an(), (int) laubZahl.wert());
-            if ((busch.an() != buschGeladen || weich.an() != Uebergang.an || gras.an() != grasGeladen) && mc.gui.screen() == null && mc.gui.overlay() == null) {
+            laub.tick(mc, laubAn.an(), (int) laubZahl.wert(), klangGeladen);
+            if ((busch.an() != buschGeladen || weich.an() != Uebergang.an || gras.an() != grasGeladen || klang.an() != klangGeladen) && mc.gui.screen() == null && mc.gui.overlay() == null) {
                 try {
                     anwenden(mc);
                 } catch (IOException e) {
@@ -173,12 +176,13 @@ public final class Natur implements Modul {
     private void anwenden(Minecraft mc) throws IOException {
         buschGeladen = busch.an();
         grasGeladen = gras.an();
+        klangGeladen = klang.an();
         // Muss vor dem Neuladen feststehen, weil es beim Laden der Modelle eingebaut wird
         boolean weichNeu = weich.an() != Uebergang.an || buschGeladen != Uebergang.laub || grasGeladen != Uebergang.gras;
         Uebergang.an = weich.an();
         Uebergang.laub = buschGeladen;
         Uebergang.gras = grasGeladen;
-        boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER), buschGeladen, grasGeladen);
+        boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER), klangGeladen);
         PackRepository r = mc.getResourcePackRepository();
         boolean warAn = r.getSelectedIds().contains(ID);
         if (warAn && !neu && !weichNeu) {
@@ -199,7 +203,7 @@ public final class Natur implements Modul {
     }
 
     /** true, wenn sich eine Datei geaendert hat. */
-    private static boolean auspacken(Path ziel, boolean busch, boolean gras) throws IOException {
+    private static boolean auspacken(Path ziel, boolean klang) throws IOException {
         int format = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES).major();
         String meta = "{\"pack\":{\"description\":\"Natur-Pack (Lade-Mod)\",\"min_format\":" + format
                 + ",\"max_format\":" + format + "}}";
@@ -207,6 +211,7 @@ public final class Natur implements Modul {
         neu |= zip("/pack.zip", ziel, true);
         // Die alten Kreuz-Modelle (bis 6.0) wieder entfernen, das Laub baut jetzt Uebergang
         neu |= zip("/busch.zip", ziel, false);
+        neu |= zip("/klang.zip", ziel, klang);
         neu |= zip("/gras.zip", ziel, false);
         return neu;
     }

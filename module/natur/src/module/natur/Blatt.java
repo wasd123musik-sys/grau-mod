@@ -15,6 +15,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Ein loses Blatt. Gibt es nur auf diesem Bildschirm, der Server weiss nichts davon. */
 final class Blatt extends Display.ItemDisplay {
     private final float hoehe;
+    private final boolean kirsche;
+    private int restzeit;
     private double vx;
     private double vy;
     private double vz;
@@ -30,10 +32,17 @@ final class Blatt extends Display.ItemDisplay {
         getSlot(0).set(s);
         hoehe = 0.02f + random.nextFloat() * 0.03f; // sonst flimmern uebereinander liegende Blaetter
         alter = random.nextInt(20);
+        kirsche = sorte == 5;
+        restzeit = 700 + random.nextInt(1100);
         setPos(x, y + hoehe, z);
         setYRot(random.nextFloat() * 360f);
         setXRot(random.nextFloat() * 16f - 8f);
         setOldPosAndRot();
+    }
+
+    /** Kirschblueten verschwinden nach einer Weile am Boden, damit immer neue herunterrieseln koennen. */
+    boolean vergangen() {
+        return kirsche && restzeit <= 0;
     }
 
     void schubsen(double x, double y, double z) {
@@ -48,6 +57,9 @@ final class Blatt extends Display.ItemDisplay {
     public void tick() {
         super.tick();
         alter++;
+        if (liegt) {
+            restzeit--;
+        }
         if (liegt && alter % 10 != 0) {
             return; // liegt still, nur ab und zu nachsehen, ob der Boden noch da ist
         }
@@ -78,7 +90,7 @@ final class Blatt extends Display.ItemDisplay {
             double w = (alter + getId() % 40) * 0.22;
             vx = vx * 0.93 + Math.cos(w) * 0.004;
             vz = vz * 0.93 + Math.sin(w * 0.8) * 0.004;
-            vy = Math.max(-0.075, vy * 0.94 - 0.012);
+            vy = Math.max(kirsche ? -0.042 : -0.075, vy * 0.94 - 0.012);
             dreh = dreh * 0.95f + (float) Math.sin(w) * 0.5f;
             setXRot((float) Math.sin(w) * 28f);
             y += vy;
