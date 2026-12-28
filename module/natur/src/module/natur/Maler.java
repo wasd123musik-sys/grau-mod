@@ -86,7 +86,7 @@ final class Maler {
                         if (c >>> 24 == 0) {
                             continue;
                         }
-                        float w = (dx == 0 ? 2 : 1) * (dy == 0 ? 2 : 1);
+                        float w = (dx == 0 ? 4 : 1) * (dy == 0 ? 4 : 1);
                         f[0][p] += (c >> 16 & 255) * w;
                         f[1][p] += (c >> 8 & 255) * w;
                         f[2][p] += (c & 255) * w;
@@ -107,8 +107,8 @@ final class Maler {
                 || n.contains("bookshelf") || n.contains("sign") || n.contains("table") || n.contains("lectern") || n.contains("beehive");
         boolean rinde = n.contains("log") || n.contains("stem") || n.contains("bamboo") || n.contains("hay");
         int saat = n.hashCode();
-        float tiefe = glatt ? 0 : metall ? 0.35f : 0.6f;
-        float korn = glatt ? 0 : metall ? 0.025f : k ? 0.085f : 0.045f;
+        float tiefe = glatt ? 0 : metall ? 0.5f : 0.95f;
+        float korn = glatt ? 0 : metall ? 0.035f : k ? 0.13f : 0.07f;
         int[] z = new int[b * h];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < b; x++) {
@@ -121,7 +121,7 @@ final class Maler {
                 float licht = 1;
                 int ol = i(y - 1, h, k) * b + i(x - 1, b, k);
                 if (q[ol] >>> 24 != 0) {
-                    licht += Math.max(-0.16f, Math.min(0.16f, (hoehe[p] - hoehe[ol]) * tiefe));
+                    licht += Math.max(-0.26f, Math.min(0.26f, (hoehe[p] - hoehe[ol]) * tiefe));
                 }
                 float m;
                 if (wolle) {

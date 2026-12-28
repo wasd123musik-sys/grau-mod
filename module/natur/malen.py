@@ -194,12 +194,16 @@ def wasser(M,F,fluss):
         k=np.exp(-np.abs(h)*2.1); v=138+62*k+h*5; out.append(np.dstack([v,v,v,168+30*k]))
     return Image.fromarray(np.vstack(out).clip(0,255).astype('uint8'))
 tex['water_still']=wasser(64,32,False); tex['water_flow']=wasser(128,32,True); meta['water_still']=meta['water_flow']={'animation':{'frametime':2,'interpolate':True}}
+exec(open('mehr.py',encoding='utf-8').read())
 # ---------- einpacken
 J=json.dumps
 def packen(ziel,d):
     with zipfile.ZipFile(ziel,'w',zipfile.ZIP_DEFLATED) as z:
         for k in sorted(d): z.writestr(zipfile.ZipInfo('assets/minecraft/'+k,(2026,1,1,0,0,0)),d[k],zipfile.ZIP_DEFLATED)
-def png(i): b=io.BytesIO(); i.save(b,'PNG',optimize=False); return b.getvalue()
+def png(i):
+    b=io.BytesIO()
+    if i.mode=='RGB': i=i.quantize(224,Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
+    i.save(b,'PNG',optimize=False); return b.getvalue()
 o={f'textures/block/{k}.png':png(i) for k,i in tex.items()}
 for k,m in meta.items(): o[f'textures/block/{k}.png.mcmeta']=J(m)
 # Farben der Biome: satter, aber nicht giftig
@@ -220,6 +224,10 @@ for nr,(f,L,b) in enumerate([((104,140,46),1,.55),((150,132,42),.95,.6),((186,12
     H=[({'from':[a0,8,5],'to':[a1,8,11],'rotation':{'origin':[8,8,8],'axis':'z','angle':w},'faces':{u:{'uv':[u0,0,u1,16],'texture':'#blatt'} for u in('up','down')}}) for a0,a1,w,u0,u1 in((5,8,-22.5,0,8),(8,11,22.5,8,16))]
     o[f'models/item/natur_blatt{nr}.json']=J({'textures':{'blatt':f'minecraft:item/natur_blatt{nr}','particle':f'minecraft:item/natur_blatt{nr}'},'elements':H})
     o[f'items/natur_blatt{nr}.json']=J({'model':{'type':'minecraft:model','model':f'minecraft:item/natur_blatt{nr}'}})
+for k,n in var.items():
+    mo=['minecraft:block/'+k]+[f'minecraft:block/natur_{k}{i}' for i in range(1,n+1)]
+    for i in range(1,n+1): o[f'models/block/natur_{k}{i}.json']=J({'parent':'minecraft:block/cube_all','textures':{'all':f'minecraft:block/natur_{k}{i}'}})
+    o[f'blockstates/{k}.json']=J({'variants':{'':[{'model':m,'y':w,'x':v} for m in mo for w in(0,90,180,270) for v in((0,90) if k=='netherrack' else (0,))]}})
 packen('res/pack.zip',o)
 SEITEN=('down','up','north','south','west','east')
 def kreuz(tx,a,b,y0,y1,uv,kante=None):
@@ -228,6 +236,7 @@ wuerfel={'from':[0,0,0],'to':[16,16,16],'faces':{s:{'uv':[0,0,16,16],'texture':'
 o={'models/block/natur_leaves.json':J({'parent':'block/block','textures':{'particle':'#all'},'elements':[wuerfel]+kreuz('#busch',-4,20,-4,20,[0,0,16,16])})}
 for k in [*LAUB,'cherry_leaves']: o[f'models/block/{k}.json']=J({'parent':'minecraft:block/natur_leaves','textures':{'all':f'minecraft:block/{k}','busch':f'minecraft:block/{k}_busch'}})
 packen('res/busch.zip',o)
+vorl=0
 # Grasblock mit 3D-Halmen
 B='minecraft:block/'; F=[0,0,16,16]; o={}
 grund=[{'from':[0,0,0],'to':[16,16,16],'faces':{'down':{'uv':F,'texture':'#unten','cullface':'down'},'up':{'uv':F,'texture':'#oben','cullface':'up','tintindex':0},**{q:{'uv':F,'texture':'#seite','cullface':q} for q in SEITEN[2:]}}},
@@ -237,8 +246,8 @@ o['blockstates/grass_block.json']=J({'variants':{'snowy=false':[{'model':B+f'nat
 packen('res/gras.zip',o)
 # ---------- Vorschau
 def farbe(i,t): a=np.asarray(i.convert('RGBA'),float).copy(); a[...,:3]*=np.array(t)/255; return Image.fromarray(a.astype('uint8'))
-G=(145,189,89); L=(119,171,47); zeig=[('grass_block_top',G),('natur_halme0',G),('cherry_leaves_busch',None)]+[(k,None) for k in('dirt','coarse_dirt','rooted_dirt','podzol_top','podzol_side','mycelium_side','grass_block_snow','dirt_path_top','dirt_path_side','farmland','farmland_moist','mud','moss_block','red_sand','clay','deepslate','cobbled_deepslate','tuff','deepslate_diamond_ore','sandstone','netherrack','end_stone','obsidian','bricks','smooth_stone','stripped_oak_log','cherry_planks','mangrove_log')]+[('water_still',(63,118,228))]
-v=Image.new('RGB',(8*260,4*260),(150,190,250))
+G=(145,189,89); L=(119,171,47); zeig=[(k,None) for k in 'netherrack natur_netherrack1 nether_bricks basalt_side blackstone soul_sand glowstone shroomlight nether_wart_block crimson_nylium_side warped_nylium crimson_stem nether_gold_ore nether_quartz_ore magma lava_still gold_block iron_block diamond_block emerald_block lapis_block redstone_block netherite_block copper_block weathered_copper raw_gold_block coal_block amethyst_block hay_block_side hay_block_top red_wool white_wool light_blue_concrete orange_terracotta yellow_concrete_powder bookshelf crafting_table_top crafting_table_front crafting_table_side furnace_front furnace_front_on barrel_side barrel_top tnt_side tnt_top pumpkin_side jack_o_lantern melon_side blue_ice polished_andesite deepslate_bricks prismarine quartz_block_side sea_lantern ancient_debris_top end_stone_bricks'.split()]
+v=Image.new('RGB',(8*260,7*260),(150,190,250))
 for j,(k,t) in enumerate(zeig):
     i=tex[k]; i=i.crop((0,0,i.width,i.width)); i=farbe(i,t) if t else i
     if k=='grass_block_side': i=i.convert('RGBA'); q=farbe(tex['grass_block_side_overlay'],G); i.alpha_composite(q)
