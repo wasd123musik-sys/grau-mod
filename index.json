@@ -40,13 +40,13 @@
       "id": "natur",
       "name": "Natur-Pack",
       "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
-      "version": "7.1",
-      "neu": "Fluffige Blätter ohne harte Kanten, neue Ranken, breitere Übergänge neue Lava und weiche Wolle.",
+      "version": "7.2",
+      "neu": "Rüstungen und Werkzeuge mit Glanz, flauschige Wolle, fluffige Blätter und neue Lava.",
       "klasse": "module.natur.Natur",
       "api": 1,
       "minecraft": "26.3",
-      "sha256": "21835211e6a683bfd6857ff7c4f030045dd486297c0241dceb96885fb7be6979",
-      "stand": "48f9427f9aaa36262d12f2a1bc8fb41cf74bb99dd49110ea0f2a63914a7ead18"
+      "sha256": "f1ab0575afd74086de44e6c183171878170c1fd3bf19dea02b1fdab3ec0ce2b2",
+      "stand": "99f0efb22bd066dee346b9bea5a25afb525c0e9f216ef258b2a12266e428e707"
     }
   ]
 }
