@@ -39,14 +39,14 @@
     {
       "id": "natur",
       "name": "Natur-Pack",
-      "beschreibung": "Texture Pack: Gras, Erde, Sand, Kies und Blätter sehen feiner und natürlicher aus.",
-      "version": "1.0",
-      "neu": "",
+      "beschreibung": "Texture Pack: Natur, Stein, Erze, Holz und Wasser viel schöner und schärfer, mit buschigen 3D-Blättern.",
+      "version": "2.0",
+      "neu": "Viel schärfer, mit Tiefe. Buschige 3D-Blätter, neues Wasser, Stein, Erze, Holz und Bretter.",
       "klasse": "module.natur.Natur",
       "api": 1,
       "minecraft": "26.3",
-      "sha256": "350366b8b20e7f5d07709a92a334cb3dd6bffa1782723d50d5483dd61339bbed",
-      "stand": "1c7bf51f026ce129b048b9bff195dd89c6ba0651fa8becb63d5d94c7023bea31"
+      "sha256": "4b94fec1c68dc8c891a003cf4078b8976707140517f79515adf2f38f1b5597c4",
+      "stand": "fe44369301908f416bac5a39c84691346a1250fd7015e93ae32a8b6594ae22da"
     }
   ]
 }
