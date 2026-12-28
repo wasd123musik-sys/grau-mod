@@ -1,0 +1,28 @@
+{
+  "module": [
+    {
+      "id": "fliegen",
+      "name": "Fliegen",
+      "beschreibung": "Taste H schaltet Fliegen an und aus, dann zweimal Springen. Geht im Einzelspieler und auf Servern mit OP.",
+      "version": "1.0",
+      "neu": "",
+      "klasse": "module.fliegen.Fliegen",
+      "api": 1,
+      "minecraft": "26.3",
+      "sha256": "267d118fbde570dd47a8b95ace2d1757823b34431620da02ff79c08ae73e218e",
+      "stand": "835bfdf240b0f4390533b8d85fe8e05e5f0cba7b6f243b9937cc7c2f854845b8"
+    },
+    {
+      "id": "licht",
+      "name": "Licht-Mod",
+      "beschreibung": "Macht alles hell, auch nachts und in Höhlen. Taste G schaltet das Licht an und aus.",
+      "version": "1.0",
+      "neu": "",
+      "klasse": "module.licht.Licht",
+      "api": 1,
+      "minecraft": "26.3",
+      "sha256": "d11675cc811f9c6fcffc8fa7e954a109fa165d79e35fbbbbe16f3f865235b437",
+      "stand": "832a96e211a45ec7365785e6a19896681188aef33bdbf2a615ccc6ce170f1acc"
+    }
+  ]
+}
