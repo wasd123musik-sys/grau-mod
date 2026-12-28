@@ -75,7 +75,7 @@ public final class LadeModTest implements FabricClientGameTest {
             c.waitTicks(3);
             pruefe("darf fliegen", c.computeOnClient(mc -> mc.player.getAbilities().mayfly));
             double y = c.computeOnClient(mc -> mc.player.getY());
-            c.getInput().pressKey(o -> o.keyJump);
+            c.getInput().holdKeyFor(o -> o.keyJump, 2);
             c.waitTicks(2);
             c.getInput().holdKeyFor(o -> o.keyJump, 30);
             c.waitTicks(20);
@@ -110,6 +110,22 @@ public final class LadeModTest implements FabricClientGameTest {
             c.runOnClient(mc -> Verwaltung.installieren(Verwaltung.finde("fliegen")));
             warte("Fliegen neu geladen", mc -> laeuft("fliegen"));
             c.runOnClient(mc -> mc.gui.setScreen(null));
+
+            // Neustart: Installiertes laeuft wieder, Einstellungen bleiben
+            c.runOnClient(mc -> {
+                Verwaltung.finde("fliegen").kontext.alleRegler().get(0).setzen(4);
+                Verwaltung.ausschalten(Verwaltung.finde("licht"));
+                Verwaltung.neustartNachstellen();
+            });
+            pruefe("nach Neustart: Fliegen laeuft", laeuft("fliegen"));
+            pruefe("nach Neustart: Tempo gemerkt", Verwaltung.finde("fliegen").kontext.alleRegler().get(0).wert() == 4);
+            pruefe("nach Neustart: Licht installiert, aber aus", Verwaltung.finde("licht").installiert() && !laeuft("licht"));
+            warte("nach Neustart: GitHub gelesen", mc -> Verwaltung.finde("licht").online != null);
+            pruefe("nach Neustart: keine neue Frage", Verwaltung.naechsteFrage() == null);
+
+            // Absturz beim Start: beim naechsten Mal bleibt alles aus
+            c.runOnClient(mc -> Verwaltung.neustartNachstellen());
+            pruefe("nach Absturz: alles aus", !laeuft("fliegen") && Verwaltung.finde("fliegen").hatFehler());
         }
         LadeModClient.LOG.info("ALLES BESTANDEN");
     }

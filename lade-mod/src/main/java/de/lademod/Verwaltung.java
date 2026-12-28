@@ -140,6 +140,20 @@ public final class Verwaltung {
     // ------------------------------------------------------------------ Start, Ende, Tick
 
     static void spielGestartet() {
+        installierteStarten();
+        NETZ.scheduleWithFixedDelay(Verwaltung::nachsehen, 1, SEKUNDEN, TimeUnit.SECONDS);
+    }
+
+    /** Nur fuer den automatischen Test: alles vergessen und wie nach einem Neustart von der Platte lesen. */
+    static void neustartNachstellen() {
+        eintraege.values().forEach(Verwaltung::stoppen);
+        statusSchreiben();
+        eintraege.clear();
+        stand = "";
+        installierteStarten();
+    }
+
+    private static void installierteStarten() {
         statusLesen();
         try {
             Files.createDirectories(ordner());
@@ -169,7 +183,6 @@ public final class Verwaltung {
             }
         }
         geaendert();
-        NETZ.scheduleWithFixedDelay(Verwaltung::nachsehen, 1, SEKUNDEN, TimeUnit.SECONDS);
     }
 
     static void spielEndet() {

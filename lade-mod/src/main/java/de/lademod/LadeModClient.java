@@ -52,7 +52,7 @@ public final class LadeModClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((mc, screen, breite, hoehe) -> {
             if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
                 Screens.getWidgets(screen).add(Button.builder(knopfText(), b -> mc.gui.setScreen(new LadeMenue(screen)))
-                        .bounds(6, 6, 90, 20).build());
+                        .bounds(6, 6, 110, 20).build());
             }
         });
     }
