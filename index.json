@@ -40,13 +40,13 @@
       "id": "natur",
       "name": "Natur-Pack",
       "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
-      "version": "4.0",
-      "neu": "Jetzt sind alle Blöcke dabei. Das Nachmalen dauert beim ersten Mal kurz.",
+      "version": "5.0",
+      "neu": "Rund 170 Blöcke neu von Hand: Nether, Gold und Metalle, Heu, Wolle, Beton, Werkbank, Ofen und mehr.",
       "klasse": "module.natur.Natur",
       "api": 1,
       "minecraft": "26.3",
-      "sha256": "595a6266d29f43a0dffbe76ca5f18d5815b833e300c999411c00899bc9487005",
-      "stand": "4a219f60b060807f251eddb3a63771a481834193c83a6ed3782deb1fd8422c92"
+      "sha256": "1ec6292f2bd3535cdfa9b1a8141a54552f4b4fc20a78486b8c543332e7fa7f7f",
+      "stand": "a57142543ec61f98f8a5c0e4f450ec7119d5bf7a9f19b822c2f9566318dc3d63"
     }
   ]
 }
