@@ -1,0 +1,8 @@
+{
+  "name": "Kaputt",
+  "beschreibung": "Nur für den automatischen Test: stürzt absichtlich ab.",
+  "version": "1.0",
+  "neu": "",
+  "klasse": "module.kaputt.Kaputt",
+  "api": 1
+}

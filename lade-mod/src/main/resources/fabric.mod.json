@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "lademod",
+  "version": "${version}",
+  "name": "Lade-Mod",
+  "description": "Laedt neue Funktionen aus dem GitHub-Repo grau-mod, waehrend das Spiel laeuft. Fragt vorher immer. K oeffnet das Menue.",
+  "authors": ["wasd123musik-sys", "Claude"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.lademod.LadeModClient"]
+  },
+  "mixins": ["lademod.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~26.3"
+  }
+}

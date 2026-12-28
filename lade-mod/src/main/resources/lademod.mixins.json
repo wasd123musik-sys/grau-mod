@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "de.lademod.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["KeyboardHandlerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

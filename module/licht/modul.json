@@ -1,0 +1,8 @@
+{
+  "name": "Licht-Mod",
+  "beschreibung": "Macht alles hell, auch nachts und in Höhlen. Taste G schaltet das Licht an und aus.",
+  "version": "1.0",
+  "neu": "",
+  "klasse": "module.licht.Licht",
+  "api": 1
+}

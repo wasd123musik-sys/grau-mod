@@ -1,0 +1,8 @@
+{
+  "name": "Fliegen",
+  "beschreibung": "Taste H schaltet Fliegen an und aus, dann zweimal Springen. Geht im Einzelspieler und auf Servern mit OP.",
+  "version": "1.0",
+  "neu": "",
+  "klasse": "module.fliegen.Fliegen",
+  "api": 1
+}
