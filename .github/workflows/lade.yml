@@ -61,8 +61,10 @@ jobs:
           MODUL_ZWEIG: module-test
         run: |
           set -o pipefail
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
-          (cd lade-mod && xvfb-run -a -s "-screen 0 1280x800x24" gradle runClientGameTest --no-daemon) 2>&1 \
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 \
+            libegl1 libegl-mesa0 libvulkan1 mesa-vulkan-drivers mesa-utils > /dev/null
+          export LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_X11_FORCE_EGL=1
+          (cd lade-mod && timeout -k 10 480 xvfb-run -a -s "-screen 0 1280x800x24 -ac +extension GLX +render -noreset" gradle runClientGameTest --no-daemon) 2>&1 \
             | tee ausgabe/test-log.txt | tail -n 300
 
       - name: Ergebnis im Zweig "lade-build" speichern
