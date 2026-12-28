@@ -39,14 +39,14 @@
     {
       "id": "natur",
       "name": "Natur-Pack",
-      "beschreibung": "Texture Pack: alles schöner und schärfer, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
-      "version": "3.0",
-      "neu": "3D-Gras, loses Laub zum Wegschieben, alle Erdblöcke passend, Tiefenschiefer und schönere Farben.",
+      "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
+      "version": "4.0",
+      "neu": "Jetzt sind alle Blöcke dabei. Das Nachmalen dauert beim ersten Mal kurz.",
       "klasse": "module.natur.Natur",
       "api": 1,
       "minecraft": "26.3",
-      "sha256": "8b0467ad53ffeed846e09f547bb50ea233283ebf307a54a91cf74b2f576f140f",
-      "stand": "517051877713b4c2e254f2a4fb72a2b7e261e05f01d3e8a3c4b14bd1ba46a0b4"
+      "sha256": "595a6266d29f43a0dffbe76ca5f18d5815b833e300c999411c00899bc9487005",
+      "stand": "4a219f60b060807f251eddb3a63771a481834193c83a6ed3782deb1fd8422c92"
     }
   ]
 }
