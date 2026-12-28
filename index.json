@@ -37,6 +37,18 @@
       "stand": "832a96e211a45ec7365785e6a19896681188aef33bdbf2a615ccc6ce170f1acc"
     },
     {
+      "id": "natur",
+      "name": "Natur-Pack",
+      "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
+      "version": "4.0",
+      "neu": "Jetzt sind alle Blöcke dabei. Das Nachmalen dauert beim ersten Mal kurz.",
+      "klasse": "module.natur.Natur",
+      "api": 1,
+      "minecraft": "26.3",
+      "sha256": "2d1471dfde44706a9e2af3259d488f90a03aacd376343203c075113ccea613c5",
+      "stand": "918dce3d995a83b5a03b0a943a2aaacec88ab4e4342a15dbcaaccab71e07e516"
+    },
+    {
       "id": "kaputt",
       "name": "Kaputt",
       "beschreibung": "Nur für den automatischen Test: stürzt absichtlich ab.",
