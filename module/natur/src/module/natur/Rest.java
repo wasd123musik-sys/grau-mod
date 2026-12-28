@@ -29,7 +29,7 @@ final class Rest {
     static List<String> malen(Minecraft mc, Path ziel, Set<String> vonHand) throws IOException {
         PackResources original = mc.getVanillaPackResources().fullResources();
         Map<Identifier, IoSupplier<InputStream>> alle = new TreeMap<>();
-        for (String ordner : new String[]{"textures/block", "textures/entity"}) {
+        for (String ordner : new String[]{"textures/block", "textures/entity", "textures/item"}) {
             original.listResources(PackType.CLIENT_RESOURCES, "minecraft", ordner, alle::put);
         }
         List<String> fertig = new ArrayList<>();
@@ -50,9 +50,14 @@ final class Rest {
                 if (b > 128 || b * h > 128 * 1024) {
                     continue; // schon fein genug
                 }
+                if (pfad.startsWith("textures/item/empty_")) {
+                    continue;
+                }
                 String name = pfad.substring(pfad.lastIndexOf('/') + 1, pfad.length() - 4);
                 if (pfad.startsWith("textures/entity/")) {
                     name = pfad.split("/")[2] + "_" + name;
+                } else if (pfad.startsWith("textures/item/")) {
+                    name = "item_" + name;
                 }
                 // Bewegte Texturen bestehen aus untereinander liegenden Bildern: jedes einzeln malen
                 int bh = meta != null && h > b && h % b == 0 ? b : h;
@@ -91,6 +96,8 @@ final class Rest {
     /** Aus "entity" nur das, was als Block in der Welt steht. */
     private static boolean istBlock(String p) {
         return p.startsWith("textures/block/")
+                || p.matches("textures/entity/equipment/(humanoid|humanoid_leggings|humanoid_baby|wings|horse_body|wolf_body|nautilus_body)/.*")
+                || p.matches("textures/item/[a-z_]*(helmet|chestplate|leggings|boots|horse_armor|wolf_armor|elytra|shield|sword|pickaxe|axe|shovel|hoe|spear|mace|trident|bow[a-z_0-9]*|_ingot|_nugget|diamond|emerald)\\.png")
                 || p.matches("textures/entity/(chest|bed|shulker|signs|bell|decorated_pot|conduit)/.*")
                 || p.matches("textures/entity/(chest|bed|bell|conduit|enchant|lectern)[a-z_]*\\.png");
     }

@@ -230,7 +230,7 @@ for i in range(1500):
     for ox in(-W,0,W):
         for oy in(-W,0,W):
             if -L<x+ox<W+L and -L<y+oy<W+L: halm(d,x+ox,y+oy,L,a,k,R.uniform(1.6,3.4)*S,v)
-fas,_=klein(im); fas=(fas-fas.mean())/fas.std(); e,i,m=zellen(36); pol=np.sqrt(np.clip(e+fbm(6)*2,0,14)); hw=pol*1.1+fas*.32+fbm(5)*.5
+fas,_=klein(im); fas=(fas-fas.mean())/fas.std(); pol=norm(fbm(6,o=2)); hw=pol*4.2+fas*.75+fbm(14,o=2)*.45
 for n,w in zip(FA,WO):
-    h=sum(w)/765; z=np.array(w,float); tief=z*(.80 if h>.25 else .72)
-    b=relief(tief+(z-tief)*np.clip(.55+fas*.16+(pol/pol.max())*.45,0,1.25)[...,None],hw,.17); tex[n+'_wool']=fertig(b,w)
+    h=sum(w)/765; z=np.array(w,float); tief=z*(.84 if h>.25 else .74); hoch=z+(255-z)*(.10 if h<.85 else .5)
+    v=np.clip(.45+fas*.13+(pol-.5)*.5,0,1)[...,None]; tex[n+'_wool']=fertig(relief(tief*(1-v)+hoch*v,hw,.085),w)

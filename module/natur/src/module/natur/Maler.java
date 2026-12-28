@@ -106,6 +106,9 @@ final class Maler {
         boolean holz = n.contains("planks") || n.contains("door") || n.contains("barrel") || n.contains("chest")
                 || n.contains("bookshelf") || n.contains("sign") || n.contains("table") || n.contains("lectern") || n.contains("beehive");
         boolean rinde = n.contains("log") || n.contains("stem") || n.contains("bamboo") || n.contains("hay");
+        boolean ausruestung = n.startsWith("equipment_") || n.startsWith("item_");
+        boolean leder = ausruestung && (n.contains("leather") || n.contains("wolf") || n.contains("elytra") || n.contains("bow"));
+        boolean kette = ausruestung && n.contains("chainmail");
         int saat = n.hashCode();
         float tiefe = glatt ? 0 : metall ? 0.5f : 0.95f;
         float korn = glatt ? 0 : metall ? 0.035f : k ? 0.13f : 0.07f;
@@ -134,8 +137,30 @@ final class Maler {
                     m = rauschen(x, y, b, h, 8, 8, saat) * 0.6f + rauschen(x, y, b, h, 4, 4, saat + 1) * 0.6f
                             + rauschen(x, y, b, h, 2, 2, saat + 2) * 0.5f;
                 }
+                float glanz = 0;
+                if (ausruestung) {
+                    // Kanten: oben links hell, unten rechts dunkel, damit jedes Teil dick wirkt
+                    int ur = Math.min(h - 1, y + 1) * b + Math.min(b - 1, x + 1);
+                    float kante = (hoehe[p] - hoehe[ol]) * 1.5f + (hoehe[p] - hoehe[ur]) * 0.4f;
+                    licht += Math.max(-0.3f, Math.min(0.34f, kante));
+                    if (leder) {
+                        licht += rauschen(x, y, b, h, 3, 3, saat) * 0.10f + rauschen(x, y, b, h, 12, 12, saat + 3) * 0.08f;
+                    } else if (kette) {
+                        // Kleine Ringe, reihenweise versetzt
+                        float rx = (x + (y / 4 % 2) * 2) % 4 - 1.5f;
+                        float ry = y % 4 - 1.5f;
+                        licht += Math.abs(rx * rx + ry * ry - 1.6f) < 1.3f ? 0.16f : -0.3f;
+                    } else {
+                        // Gehaemmertes, poliertes Metall mit schraegem Lichtstreifen
+                        float band = (float) Math.sin((x + y * 0.6f) * 0.17f + rauschen(x, y, b, h, 16, 16, saat) * 0.8f);
+                        licht += rauschen(x, y, b, h, 5, 5, saat + 4) * 0.07f + rauschen(x, y, b, h, 12, 1, saat + 5) * 0.035f + band * 0.07f;
+                        glanz = Math.max(0, band - 0.72f) * 150 * hoehe[p];
+                    }
+                    m = 0;
+                }
                 licht += m * korn;
-                z[p] = a << 24 | farbe(f[0][p] * licht) << 16 | farbe(f[1][p] * licht) << 8 | farbe(f[2][p] * licht);
+                z[p] = a << 24 | farbe(f[0][p] * licht + glanz) << 16 | farbe(f[1][p] * licht + glanz) << 8
+                        | farbe(f[2][p] * licht + glanz);
             }
         }
         return z;
