@@ -1,6 +1,6 @@
 {
   "name": "Freecam",
-  "beschreibung": "Taste # löst die Kamera von deiner Figur. Frei herumfliegen, auch durch Wände. Geht im Einzelspieler und auf Servern mit OP.",
+  "beschreibung": "Taste #: Deine Figur bleibt stehen, die Kamera fliegt frei, auch durch Wände. Auf Servern nur mit OP.",
   "version": "1.0",
   "neu": "",
   "klasse": "module.freecam.Freecam",
