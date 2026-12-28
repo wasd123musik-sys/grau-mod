@@ -46,7 +46,7 @@ public final class Natur implements Modul {
 
     @Override
     public void start(Kontext k) throws IOException {
-        busch = k.schalter("busch", "Buschige 3D-Blätter", true);
+        busch = k.schalter("busch", "Fluffige Blätter", true);
         gras = k.schalter("gras", "3D-Gras", true);
         weich = k.schalter("weich", "Weiche Übergänge", true);
         Uebergang.anmelden();
@@ -138,8 +138,9 @@ public final class Natur implements Modul {
         buschGeladen = busch.an();
         grasGeladen = gras.an();
         // Muss vor dem Neuladen feststehen, weil es beim Laden der Modelle eingebaut wird
-        boolean weichNeu = weich.an() != Uebergang.an;
+        boolean weichNeu = weich.an() != Uebergang.an || buschGeladen != Uebergang.laub;
         Uebergang.an = weich.an();
+        Uebergang.laub = buschGeladen;
         boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER), buschGeladen, grasGeladen);
         PackRepository r = mc.getResourcePackRepository();
         boolean warAn = r.getSelectedIds().contains(ID);
@@ -167,7 +168,8 @@ public final class Natur implements Modul {
                 + ",\"max_format\":" + format + "}}";
         boolean neu = schreiben(ziel.resolve("pack.mcmeta"), meta.getBytes(StandardCharsets.UTF_8));
         neu |= zip("/pack.zip", ziel, true);
-        neu |= zip("/busch.zip", ziel, busch);
+        // Die alten Kreuz-Modelle (bis 6.0) wieder entfernen, das Laub baut jetzt Uebergang
+        neu |= zip("/busch.zip", ziel, false);
         neu |= zip("/gras.zip", ziel, gras);
         return neu;
     }
@@ -201,6 +203,7 @@ public final class Natur implements Modul {
     public void stopp(Kontext k) {
         beendet = true;
         Uebergang.an = false;
+        Uebergang.laub = false;
         laub.weg();
         Minecraft mc = k.mc();
         if (!mc.isRunning()) {

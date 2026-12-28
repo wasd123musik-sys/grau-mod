@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -16,6 +17,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+import org.joml.Vector3f;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -34,6 +37,9 @@ final class Uebergang {
     private static final int GEBAUT = 1000;
 
     static volatile boolean an = false;
+    /** Fluffiges Laub: ausgefranste Bueschel vor jeder freien Seite eines Blaetterblocks. */
+    static volatile boolean laub = false;
+    private static final Map<Block, String> LAUB = new IdentityHashMap<>();
     private static final Map<Block, Integer> STOFF = new IdentityHashMap<>();
     private static volatile Material.Baked[][] bilder;
 
@@ -41,6 +47,12 @@ final class Uebergang {
     }
 
     private static void stoffe() {
+        for (String l : new String[]{"oak", "birch", "spruce", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "azalea",
+                "pale_oak", "flowering_azalea"}) {
+            String bild = l.equals("flowering_azalea") ? "azalea" : l;
+            BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace(l + "_leaves"))
+                    .ifPresent(b -> LAUB.put(b, bild + "_leaves_busch"));
+        }
         String[] namen = {"grass_block", "moss_block", "podzol", "mycelium", "snow_block", "crimson_nylium", "warped_nylium",
                 "gravel", "sand", "red_sand", "coarse_dirt", "rooted_dirt", "dirt", "mud", "clay", "soul_sand", "soul_soil",
                 "netherrack", "stone", "andesite", "diorite", "granite", "deepslate", "tuff", "calcite", "blackstone", "basalt", "sandstone"};
@@ -68,11 +80,17 @@ final class Uebergang {
     static void anmelden() {
         stoffe();
         ModelLoadingPlugin.register(plugin -> {
-            if (!an) {
+            if (!an && !laub) {
                 return;
             }
             bilder = null;
             plugin.modifyBlockModelAfterBake().register((modell, c) -> {
+                String busch = LAUB.get(c.state().getBlock());
+                if (laub && busch != null) {
+                    Material.Baked m = c.baker().materials().get(new Material(Identifier.withDefaultNamespace("block/" + busch)),
+                            () -> "Natur-Pack");
+                    return m.sprite().contents().name().getPath().contains("_busch") ? new LaubModell(modell, m) : modell;
+                }
                 if (!an || !STOFF.containsKey(c.state().getBlock())) {
                     return modell;
                 }
@@ -113,6 +131,66 @@ final class Uebergang {
             }
         }
         return i;
+    }
+
+    private static final class LaubModell extends WrapperBlockStateModel {
+        private final Material.Baked bild;
+
+        LaubModell(BlockStateModel m, Material.Baked bild) {
+            super(m);
+            this.bild = bild;
+        }
+
+        @Override
+        public Object createGeometryKey(BlockAndTintGetter welt, BlockPos pos, BlockState s, RandomSource z) {
+            return null;
+        }
+
+        @Override
+        public void emitQuads(QuadEmitter q, BlockAndTintGetter welt, BlockPos pos, BlockState s, RandomSource z,
+                              Predicate<Direction> verdeckt) {
+            super.emitQuads(q, welt, pos, s, z, verdeckt);
+            if (!laub) {
+                return;
+            }
+            RandomSource w = RandomSource.create(pos.asLong() * 31 + 7);
+            for (Direction d : Direction.values()) {
+                BlockState n = welt.getBlockState(pos.relative(d));
+                if (n.isSolidRender() || LAUB.containsKey(n.getBlock())) {
+                    continue;
+                }
+                bueschel(q, d, w, 0.05f);
+                bueschel(q, d, w, 0.17f);
+            }
+        }
+
+        /** Eine schraege, zufaellig gedrehte Flaeche, groesser als der Block, damit man die Kanten nicht mehr sieht. */
+        private void bueschel(QuadEmitter q, Direction d, RandomSource w, float vor) {
+            Vector3f n = new Vector3f(d.getStepX(), d.getStepY(), d.getStepZ());
+            Vector3f u = d.getAxis() == Direction.Axis.Y ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
+            u.rotateAxis(w.nextFloat() * (float) (Math.PI * 2), n.x, n.y, n.z);
+            Vector3f v = new Vector3f(n).cross(u); // u x v = n, also von aussen gesehen gegen den Uhrzeiger
+            Vector3f m = new Vector3f(0.5f, 0.5f, 0.5f).add(new Vector3f(n).mul(0.5f + vor))
+                    .add(new Vector3f(u).mul((w.nextFloat() - 0.5f) * 0.3f)).add(new Vector3f(v).mul((w.nextFloat() - 0.5f) * 0.3f));
+            float ku = (w.nextFloat() - 0.5f) * 0.5f;
+            float kv = (w.nextFloat() - 0.5f) * 0.5f;
+            float halb = 0.68f + w.nextFloat() * 0.14f;
+            for (int i = 0; i < 4; i++) {
+                float a = i == 1 || i == 2 ? halb : -halb;
+                float b = i >= 2 ? halb : -halb;
+                Vector3f p = new Vector3f(m).add(new Vector3f(u).mul(a)).add(new Vector3f(v).mul(b)).add(new Vector3f(n).mul(a * ku + b * kv));
+                q.pos(i, p.x, p.y, p.z);
+                q.uv(i, a > 0 ? 1 : 0, b > 0 ? 0 : 1);
+                q.color(i, -1);
+            }
+            q.cullFace(null);
+            q.nominalFace(d);
+            q.shadeDirectionOverride(d);
+            q.ambientOcclusion(TriState.FALSE);
+            q.tintIndex(0);
+            q.materialBake(bild, MutableQuadView.BAKE_NORMALIZED);
+            q.emit();
+        }
     }
 
     private static final class Modell extends WrapperBlockStateModel {

@@ -173,3 +173,52 @@ for n,v,z in(('polished_andesite','andesite',(132,135,134)),('polished_diorite',
 tex['calcite']=fertig(relief((223,224,220),fbm(5)*1.1-np.clip(1-np.abs(fbm(3))/.06,0,1)*1.5,.4),(223,224,220)); tex['dripstone_block']=fertig(relief(rampe(norm(fbm(9,2)),(0,(104,80,66)),(1,(162,134,114))),fbm(9,2)*1.4,.45)*korn(),(134,107,92))
 e,i,m=zellen(16); v2=np.sin(fbm(4)*2.4+(xx+yy)*.02); tex['prismarine']=fertig(relief(rampe(rng.random(m)[i]*.4+norm(v2)*.6,(0,(66,128,122)),(1,(134,190,168))),np.minimum(e,6)*.7,.5),(99,156,151)); tex['prismarine_bricks']=fertig(mauer((99,171,158),32,32,.55),(99,171,158)); tex['dark_prismarine']=fertig(mauer((51,91,75),32,32,.5),(51,91,75)); tex['purpur_block']=fertig(mauer((169,125,169),32,32,.6),(169,125,169))
 qs=np.minimum(xx%64,63-xx%64); qt=np.minimum(yy%64,63-yy%64); tex['sea_lantern']=bild(kristall(((0,(120,168,164)),(.5,(188,222,212)),(1,(250,255,250))),64,.5)*(.72+.28*np.clip(rand1/6,0,1))[...,None])
+
+# ---------- Feines, weiches Laub: kleine Blaetter, grosse Hell-Dunkel-Polster, ausgefranste Bueschel
+def fein(name,n,z,L0,B0,nadel=False):
+    pol=fbm(3); pol=np.clip(pol,-1.6,1.6)
+    for busch in(False,True):
+        im,d=leer(); m=int(n*(1.0 if busch else 1.12)); kn=[((k+R.uniform(-.3,.3))*TAU/11,R.uniform(.25,.37)*W) for k in range(11)]+[((k+R.random())*TAU/6,R.uniform(.08,.17)*W) for k in range(6)]
+        for i in range(m):
+            t=i/m; L=L0*S*R.uniform(.65,1.25); b=B0*S*R.uniform(.8,1.2); v=92+88*t**1.1+R.uniform(-13,13)
+            if busch:
+                w,r=R.choice(kn); q=abs(R.gauss(0,.062))*W; p=R.uniform(0,TAU); x=W/2+math.cos(w)*r+math.cos(p)*q; y=W/2+math.sin(w)*r+math.sin(p)*q
+                a=math.atan2(y-W/2,x-W/2)+R.gauss(0,.75); 
+                if not(L*.6<x<W-L*.6 and L*.6<y<W-L*.6): continue
+                blatt(d,x,y,L,b,a,v); continue
+            x,y=R.uniform(0,W),R.uniform(0,W); a=R.uniform(0,TAU)
+            for ox in(-W,0,W):
+                for oy in(-W,0,W):
+                    if -L<x+ox<W+L and -L<y+oy<W+L: blatt(d,x+ox,y+oy,L,b,a,v)
+        c,a=klein(im,True); g=max(1,c[a>0].mean()); q=np.hypot(xx-64,yy-64)/64
+        c=c/g*(1+(.10*pol if not busch else .16-.22*q)); c=1+(c-1)*.8
+        if isinstance(z,tuple): o=np.array(z,float)*c[...,None]; tex[name+('_busch' if busch else '')]=Image.fromarray(np.dstack([o,a*255]).clip(0,255).astype('uint8'))
+        else: tex[name+('_busch' if busch else '')]=grau(c*z,a)
+for n,p in{'oak_leaves':(1250,150,8.5,5),'birch_leaves':(1350,138,7.5,5),'spruce_leaves':(2600,132,11,1.7),'jungle_leaves':(1100,156,9.5,5.2),'acacia_leaves':(2000,152,6.5,3.2),'dark_oak_leaves':(1150,152,9,5.6),'mangrove_leaves':(1250,148,8.5,4.6),
+    'cherry_leaves':(1500,(236,176,202),7,5.2),'azalea_leaves':(1300,(96,120,48),8,4.8),'pale_oak_leaves':(1250,(122,132,120),8.5,5)}.items(): fein(n,*p)
+# Ranken: Stiele mit kleinen Blaettern, kachelt nach oben und unten
+im,d=leer()
+for st in range(9):
+    x0=(st+.5)*W/9+R.uniform(-9,9)*S; a1,p1=R.uniform(3,8)*S,R.uniform(0,TAU); fx=lambda y: x0+math.sin(y/W*TAU+p1)*a1
+    d.line([(fx(y),y) for y in range(-8,W+9,8)],fill=(84,255),width=int(1.4*S))
+    for i in range(30):
+        y=(i+R.random())*W/30; v=R.uniform(98,190); w=R.choice((-1,1)); a=math.pi/2+w*R.uniform(.5,1.15); L=R.uniform(10,15)*S
+        for o in(-W,0,W): blatt(d,fx(y)+math.cos(a)*L*.5,y+o+math.sin(a)*L*.5,L,7.5*S,a,v)
+c,a=klein(im,True); tex['vine']=grau(c*(150/c[a>0].mean()),a)
+
+# ---------- Lava: abgekuehlte Schollen, dazwischen Glut. Laeuft ohne Sprung im Kreis und kachelt.
+def wellen(n,k0,k1,M,ct=1):
+    o=[]
+    while len(o)<n:
+        a,b=R.randint(-k1,k1),R.randint(-k1,k1); q=math.hypot(a,b)
+        if k0<=q<=k1: o.append((a,b,R.choice([-ct,0,ct]),R.uniform(0,TAU),1/q**.6))
+    s=math.sqrt(sum(w[4]**2 for w in o)/2); return lambda x,y,t: sum(w*np.sin(TAU*(a*x+b*y+c*t)+p) for a,b,c,p,w in o)/s
+def lava(M,F,fluss):
+    y,x=np.mgrid[:M,:M]/M; m=2 if fluss else 1; wx,wy,g,r1,r2,f1=wellen(12,1,3*m,M),wellen(12,1,3*m,M),wellen(10,1,2*m,M),wellen(26,2*m,4*m,M),wellen(30,5*m,9*m,M),wellen(70,10*m,24*m,M,0); out=[]
+    for f in range(F):
+        t=f/F; yt=(y-t) if fluss else y; X=x+wx(x,yt,t)*.022/m; Y=yt+wy(x,yt,t)*.022/m
+        a,b=np.abs(r1(X,Y,t)),np.abs(r2(X,Y,t)); k=f1(X,Y,0); h=np.clip(1-a/.62,0,1)**1.25+.36*np.clip(1-b/.5,0,1)**1.6+.13*g(x,yt,t)+.045*k
+        o=rampe(np.clip(h,0,1.15),(0,(40,15,12)),(.16,(74,22,12)),(.36,(158,40,8)),(.58,(230,92,14)),(.8,(255,168,44)),(1.15,(255,240,168)))
+        kr=np.clip(1-h/.42,0,1); q=(k*.55+b*1.1); li=np.clip(1+((q-np.roll(q,1,0))+(q-np.roll(q,1,1)))*.55,.55,1.7); out.append(o*(1-kr[...,None]+(kr*li)[...,None]))
+    return bild(np.vstack(out))
+tex['lava_still']=lava(128,20,False); tex['lava_flow']=lava(128,16,True); meta['lava_still']={'animation':{'frametime':6,'interpolate':True}}; meta['lava_flow']={'animation':{'frametime':4,'interpolate':True}}
