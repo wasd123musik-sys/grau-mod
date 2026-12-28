@@ -35,6 +35,7 @@ public final class Natur implements Modul {
     private boolean grasGeladen;
     private Schalter laubAn;
     private Regler laubZahl;
+    private Schalter weich;
     private Schalter restAn;
     private volatile boolean maltGerade;
     private Boolean restFertig;
@@ -47,6 +48,8 @@ public final class Natur implements Modul {
     public void start(Kontext k) throws IOException {
         busch = k.schalter("busch", "Buschige 3D-Blätter", true);
         gras = k.schalter("gras", "3D-Gras", true);
+        weich = k.schalter("weich", "Weiche Übergänge", true);
+        Uebergang.anmelden();
         restAn = k.schalter("rest", "Alle übrigen Blöcke schärfer", true);
         laubAn = k.schalter("laub", "Loses Laub am Boden", true);
         laubZahl = k.regler("laubzahl", "Lose Blätter", 50, 800, 50, 300);
@@ -56,7 +59,7 @@ public final class Natur implements Modul {
                 throw new IllegalStateException("Nachmalen ging nicht", fehler);
             }
             laub.tick(mc, laubAn.an(), (int) laubZahl.wert());
-            if ((busch.an() != buschGeladen || gras.an() != grasGeladen) && mc.gui.screen() == null && mc.gui.overlay() == null) {
+            if ((busch.an() != buschGeladen || weich.an() != Uebergang.an || gras.an() != grasGeladen) && mc.gui.screen() == null && mc.gui.overlay() == null) {
                 try {
                     anwenden(mc);
                 } catch (IOException e) {
@@ -134,10 +137,13 @@ public final class Natur implements Modul {
     private void anwenden(Minecraft mc) throws IOException {
         buschGeladen = busch.an();
         grasGeladen = gras.an();
+        // Muss vor dem Neuladen feststehen, weil es beim Laden der Modelle eingebaut wird
+        boolean weichNeu = weich.an() != Uebergang.an;
+        Uebergang.an = weich.an();
         boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER), buschGeladen, grasGeladen);
         PackRepository r = mc.getResourcePackRepository();
         boolean warAn = r.getSelectedIds().contains(ID);
-        if (warAn && !neu) {
+        if (warAn && !neu && !weichNeu) {
             return; // normaler Spielstart, alles schon da
         }
         r.reload();
@@ -194,6 +200,7 @@ public final class Natur implements Modul {
     @Override
     public void stopp(Kontext k) {
         beendet = true;
+        Uebergang.an = false;
         laub.weg();
         Minecraft mc = k.mc();
         if (!mc.isRunning()) {

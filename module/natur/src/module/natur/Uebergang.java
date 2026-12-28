@@ -1,0 +1,208 @@
+package module.natur;
+
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.function.Predicate;
+
+/** Laesst natuerliche Bloecke am Rand ausgefranst ineinander uebergehen. Nur Anzeige. */
+final class Uebergang {
+    /** Reihenfolge wie in uebergang.py; die Zahl sagt, wer ueber wen waechst (gross ueber klein). */
+    private static final int[] RANG = {100, 95, 90, 88, 86, 92, 91, 70, 75, 74, 62, 61, 60, 58, 56, 55, 54, 45, 40, 42, 43, 44, 38, 41, 39, 46, 47, 37};
+    private static final int GRAS = 0;
+    private static final int SCHNEE = 4;
+    private static final int ERDE = 12;
+    private static final int NETHERRACK = 17;
+    /** Gebautes: bekommt nur oben etwas ab und waechst selbst nirgends hin. */
+    private static final int GEBAUT = 1000;
+
+    static volatile boolean an = false;
+    private static final Map<Block, Integer> STOFF = new IdentityHashMap<>();
+    private static volatile Material.Baked[][] bilder;
+
+    private Uebergang() {
+    }
+
+    private static void stoffe() {
+        String[] namen = {"grass_block", "moss_block", "podzol", "mycelium", "snow_block", "crimson_nylium", "warped_nylium",
+                "gravel", "sand", "red_sand", "coarse_dirt", "rooted_dirt", "dirt", "mud", "clay", "soul_sand", "soul_soil",
+                "netherrack", "stone", "andesite", "diorite", "granite", "deepslate", "tuff", "calcite", "blackstone", "basalt", "sandstone"};
+        for (int i = 0; i < namen.length; i++) {
+            eintragen(namen[i], i);
+        }
+        for (String erz : new String[]{"coal", "iron", "copper", "gold", "redstone", "lapis", "diamond", "emerald"}) {
+            eintragen(erz + "_ore", 18);
+            eintragen("deepslate_" + erz + "_ore", 22);
+        }
+        eintragen("nether_gold_ore", NETHERRACK);
+        eintragen("nether_quartz_ore", NETHERRACK);
+        for (String g : new String[]{"cobblestone", "mossy_cobblestone", "stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks",
+                "cobbled_deepslate", "bricks", "smooth_stone", "polished_andesite", "polished_diorite", "polished_granite",
+                "nether_bricks", "polished_blackstone_bricks", "deepslate_bricks", "deepslate_tiles", "mud_bricks"}) {
+            eintragen(g, GEBAUT);
+        }
+    }
+
+    private static void eintragen(String name, int stoff) {
+        BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace(name)).ifPresent(b -> STOFF.put(b, stoff));
+    }
+
+    /** Einmal pro geladener Modul-Fassung. Nach dem Ausschalten macht der Zusatz nichts mehr. */
+    static void anmelden() {
+        stoffe();
+        ModelLoadingPlugin.register(plugin -> {
+            if (!an) {
+                return;
+            }
+            bilder = null;
+            plugin.modifyBlockModelAfterBake().register((modell, c) -> {
+                if (!an || !STOFF.containsKey(c.state().getBlock())) {
+                    return modell;
+                }
+                if (bilder == null) {
+                    synchronized (Uebergang.class) {
+                        if (bilder == null) {
+                            Material.Baked[][] b = new Material.Baked[2][RANG.length];
+                            for (int i = 0; i < RANG.length; i++) {
+                                b[0][i] = c.baker().materials().get(material("rand", i), () -> "Natur-Pack");
+                                b[1][i] = c.baker().materials().get(material("ecke", i), () -> "Natur-Pack");
+                            }
+                            bilder = b;
+                        }
+                    }
+                }
+                boolean da = bilder[0][0].sprite().contents().name().getPath().contains("natur_rand");
+                return da ? new Modell(modell, bilder, STOFF.get(c.state().getBlock())) : modell;
+            });
+        });
+    }
+
+    private static Material material(String art, int nr) {
+        return new Material(Identifier.withDefaultNamespace("block/natur_" + art + "_" + nr));
+    }
+
+    /** Welcher Stoff ist auf dieser Seite des Blocks zu sehen? -1 = nichts Passendes. */
+    private static int stoff(BlockState s, Direction seite) {
+        Integer i = STOFF.get(s.getBlock());
+        if (i == null) {
+            return -1;
+        }
+        if (i == GRAS || i == 2 || i == 3 || i == 5 || i == 6) {
+            if (seite != Direction.UP) {
+                return i >= 5 ? NETHERRACK : ERDE;
+            }
+            if (i <= 3 && s.hasProperty(BlockStateProperties.SNOWY) && s.getValue(BlockStateProperties.SNOWY)) {
+                return SCHNEE;
+            }
+        }
+        return i;
+    }
+
+    private static final class Modell extends WrapperBlockStateModel {
+        private final Material.Baked[][] bilder;
+        private final boolean gebaut;
+
+        Modell(BlockStateModel m, Material.Baked[][] bilder, int stoff) {
+            super(m);
+            this.bilder = bilder;
+            this.gebaut = stoff == GEBAUT;
+        }
+
+        @Override
+        public Object createGeometryKey(BlockAndTintGetter welt, BlockPos pos, BlockState s, RandomSource z) {
+            return null; // haengt von den Nachbarn ab
+        }
+
+        @Override
+        public void emitQuads(QuadEmitter q, BlockAndTintGetter welt, BlockPos pos, BlockState s, RandomSource z,
+                              Predicate<Direction> verdeckt) {
+            super.emitQuads(q, welt, pos, s, z, verdeckt);
+            if (!an) {
+                return;
+            }
+            for (Direction seite : Direction.values()) {
+                if ((gebaut && seite != Direction.UP) || verdeckt.test(seite)
+                        || welt.getBlockState(pos.relative(seite)).isSolidRender()) {
+                    continue;
+                }
+                seite(q, welt, pos, s, seite);
+            }
+        }
+
+        private void seite(QuadEmitter q, BlockAndTintGetter welt, BlockPos pos, BlockState s, Direction seite) {
+            int ich = stoff(s, seite);
+            int rang = ich == GEBAUT || ich < 0 ? 0 : RANG[ich];
+            // Vier Richtungen im Kreis um die Seite herum
+            Direction a = seite.getAxis() == Direction.Axis.Y ? Direction.NORTH : Direction.UP;
+            Direction b = seite.getAxis() == Direction.Axis.Y ? Direction.WEST : seite.getClockWise();
+            Direction[] um = {a, b, a.getOpposite(), b.getOpposite()};
+            int[] neben = new int[4];
+            for (int i = 0; i < 4; i++) {
+                neben[i] = hoeher(welt, pos.relative(um[i]), seite, rang);
+            }
+            // Niedrige zuerst, damit der hoechste Stoff oben liegt
+            long[] liste = new long[8];
+            int n = 0;
+            for (int i = 0; i < 4; i++) {
+                if (neben[i] >= 0) {
+                    liste[n++] = (long) RANG[neben[i]] << 16 | neben[i] << 8 | i;
+                }
+                int j = (i + 1) % 4;
+                int ecke = hoeher(welt, pos.relative(um[i]).relative(um[j]), seite, rang);
+                if (ecke >= 0 && ecke != neben[i] && ecke != neben[j]) {
+                    liste[n++] = (long) RANG[ecke] << 16 | ecke << 8 | 4 | i;
+                }
+            }
+            Arrays.sort(liste, 0, n);
+            for (int k = 0; k < n; k++) {
+                int stoff = (int) (liste[k] >> 8 & 255);
+                boolean ecke = (liste[k] & 4) != 0;
+                int i = (int) (liste[k] & 3);
+                flaeche(q, seite, um[i], um[(i + 1) % 4], bilder[ecke ? 1 : 0][stoff],
+                        stoff == GRAS ? 0xFF000000 | BiomeColors.getAverageGrassColor(welt, pos) : -1);
+            }
+        }
+
+        /** Stoff des Nachbarn, wenn er ueber diesen Block waechst und dort auch zu sehen ist, sonst -1. */
+        private static int hoeher(BlockAndTintGetter welt, BlockPos p, Direction seite, int rang) {
+            int n = stoff(welt.getBlockState(p), seite);
+            if (n < 0 || n == GEBAUT || RANG[n] <= rang || welt.getBlockState(p.relative(seite)).isSolidRender()) {
+                return -1;
+            }
+            return n;
+        }
+
+        /** Bild so drehen, dass sein oberer Rand (bzw. seine Ecke links oben) am Nachbarn liegt. */
+        private static void flaeche(QuadEmitter q, Direction seite, Direction hin, Direction quer, Material.Baked bild, int farbe) {
+            q.square(seite, 0, 0, 1, 1, 0);
+            for (int i = 0; i < 4; i++) {
+                float x = q.x(i) - 0.5f;
+                float y = q.y(i) - 0.5f;
+                float z = q.z(i) - 0.5f;
+                float v = 0.5f - (x * hin.getStepX() + y * hin.getStepY() + z * hin.getStepZ());
+                float u = 0.5f - (x * quer.getStepX() + y * quer.getStepY() + z * quer.getStepZ());
+                q.uv(i, u, v);
+                q.color(i, farbe);
+            }
+            q.materialBake(bild, MutableQuadView.BAKE_NORMALIZED);
+            q.emit();
+        }
+    }
+}

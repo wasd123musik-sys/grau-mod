@@ -195,6 +195,7 @@ def wasser(M,F,fluss):
     return Image.fromarray(np.vstack(out).clip(0,255).astype('uint8'))
 tex['water_still']=wasser(64,32,False); tex['water_flow']=wasser(128,32,True); meta['water_still']=meta['water_flow']={'animation':{'frametime':2,'interpolate':True}}
 exec(open('mehr.py',encoding='utf-8').read())
+exec(open('uebergang.py',encoding='utf-8').read())
 # ---------- einpacken
 J=json.dumps
 def packen(ziel,d):
@@ -246,7 +247,7 @@ o['blockstates/grass_block.json']=J({'variants':{'snowy=false':[{'model':B+f'nat
 packen('res/gras.zip',o)
 # ---------- Vorschau
 def farbe(i,t): a=np.asarray(i.convert('RGBA'),float).copy(); a[...,:3]*=np.array(t)/255; return Image.fromarray(a.astype('uint8'))
-G=(145,189,89); L=(119,171,47); zeig=[(k,None) for k in 'netherrack natur_netherrack1 nether_bricks basalt_side blackstone soul_sand glowstone shroomlight nether_wart_block crimson_nylium_side warped_nylium crimson_stem nether_gold_ore nether_quartz_ore magma lava_still gold_block iron_block diamond_block emerald_block lapis_block redstone_block netherite_block copper_block weathered_copper raw_gold_block coal_block amethyst_block hay_block_side hay_block_top red_wool white_wool light_blue_concrete orange_terracotta yellow_concrete_powder bookshelf crafting_table_top crafting_table_front crafting_table_side furnace_front furnace_front_on barrel_side barrel_top tnt_side tnt_top pumpkin_side jack_o_lantern melon_side blue_ice polished_andesite deepslate_bricks prismarine quartz_block_side sea_lantern ancient_debris_top end_stone_bricks'.split()]
+G=(145,189,89); L=(119,171,47); zeig=[(k,None) for k in 'dirt'.split()]
 v=Image.new('RGB',(8*260,7*260),(150,190,250))
 for j,(k,t) in enumerate(zeig):
     i=tex[k]; i=i.crop((0,0,i.width,i.width)); i=farbe(i,t) if t else i
@@ -257,3 +258,19 @@ for j,(k,t) in enumerate(zeig):
 v.save('/tmp/natur.png'); print(len(tex)); q=Image.new('RGB',(768,128),(110,120,90)); z=zipfile.ZipFile('res/pack.zip')
 for n in range(6): i=Image.open(z.open(f'assets/minecraft/textures/item/natur_blatt{n}.png')); q.paste(i,(n*128,0),i)
 v.paste(q,(0,3*260+64)) if False else q.save('/tmp/blatt.png')
+
+def szene():
+    plan=[['g','g','d','s'],['g','d','d','s'],['a','d','s','s'],['a','a','s','g']]; T=dict(g=('grass_block_top',0,100),d=('dirt',12,60),s=('stone',18,40),a=('sand',8,75)); v=Image.new('RGBA',(512,512)); t=lambda i,c:farbe(i,G) if c=='g' else i.convert('RGBA')
+    for y in range(4):
+        for x in range(4):
+            c=plan[y][x]; b=t(tex[T[c][0]],c).copy(); h=lambda u,w:plan[(y+w)%4][(x+u)%4]; q=[]
+            for r,(u,w) in enumerate(((0,-1),(-1,0),(0,1),(1,0))):
+                n=h(u,w)
+                if T[n][2]>T[c][2]: q.append((T[n][2],t(tex[f'natur_rand_{T[n][1]}'],n).rotate(90*r)))
+            for r,(u,w) in enumerate(((-1,-1),(-1,1),(1,1),(1,-1))):
+                n=h(u,w)
+                if T[n][2]>T[c][2] and h(u,0)!=n and h(0,w)!=n: q.append((T[n][2],t(tex[f'natur_ecke_{T[n][1]}'],n).rotate(90*r)))
+            for _,i in sorted(q,key=lambda k:k[0]): b.alpha_composite(i)
+            v.paste(b,(x*128,y*128))
+    v.resize((1024,1024)).save('/tmp/szene.png')
+szene()
