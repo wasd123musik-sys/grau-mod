@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths:
       - "module/**"
-      - "tools/module_*"
+      - "lade-mod/werkzeug/**"
       - ".github/workflows/module.yml"
   workflow_dispatch:
 
@@ -52,7 +52,7 @@ jobs:
       - name: Module uebersetzen
         run: |
           (cd lade-mod && gradle klassenpfad --no-daemon)
-          python3 tools/module_bauen.py lade-mod/build/klassenpfad.txt ausgabe/module "$MC_VERSION" module
+          python3 lade-mod/werkzeug/module_bauen.py lade-mod/build/klassenpfad.txt ausgabe/module "$MC_VERSION" module
 
       - name: In Zweig "module" legen
-        run: tools/module_hochladen.sh ausgabe/module module
+        run: lade-mod/werkzeug/module_hochladen.sh ausgabe/module module

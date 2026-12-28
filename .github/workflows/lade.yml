@@ -52,9 +52,9 @@ jobs:
           set -o pipefail
           (cd lade-mod && gradle build klassenpfad --no-daemon) 2>&1 | tee ausgabe/build-log.txt
           cp lade-mod/build/libs/lade-mod-1.0.0.jar "ausgabe/lade-mod-${MC_VERSION}.jar"
-          python3 tools/module_bauen.py lade-mod/build/klassenpfad.txt /tmp/module "$MC_VERSION" \
+          python3 lade-mod/werkzeug/module_bauen.py lade-mod/build/klassenpfad.txt /tmp/module "$MC_VERSION" \
             module lade-mod/src/testmodule 2>&1 | tee -a ausgabe/build-log.txt
-          tools/module_hochladen.sh /tmp/module module-test
+          lade-mod/werkzeug/module_hochladen.sh /tmp/module module-test
 
       - name: In Minecraft ausprobieren
         env:
@@ -75,7 +75,7 @@ jobs:
           find lade-mod/build/run -path '*crash-reports*' -name '*.txt' -exec cp {} ausgabe/ \; || true
           tail -c 400000 ausgabe/test-log.txt > /tmp/t.txt 2>/dev/null && mv /tmp/t.txt ausgabe/test-log.txt || true
           echo "Lauf ${GITHUB_RUN_ID} ${GITHUB_SHA}" > ausgabe/lauf.txt
-          tools/module_hochladen.sh ausgabe lade-build
+          lade-mod/werkzeug/module_hochladen.sh ausgabe lade-build
 
       - name: Release erstellen
         if: github.ref == 'refs/heads/main'
