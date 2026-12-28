@@ -97,6 +97,17 @@ final class Blatt extends Display.ItemDisplay {
         setPos(nx, y, nz);
     }
 
+    // Hinter einem und weit weg gar nicht erst zeichnen
+    @Override
+    public boolean affectedByCulling() {
+        return true;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double d) {
+        return d < 26 * 26;
+    }
+
     private double boden() {
         BlockPos p = BlockPos.containing(getX(), getY() + 0.02, getZ());
         for (int i = 0; i < 3; i++) {

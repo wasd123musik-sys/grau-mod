@@ -42,22 +42,28 @@ public final class Natur implements Modul {
     private boolean beendet;
     private Throwable fehler;
     private boolean gescheitert;
+    private Regler weite;
+    private Schalter automatisch;
     private final Laub laub = new Laub();
+    private final Naehe naehe = new Naehe();
 
     @Override
     public void start(Kontext k) throws IOException {
+        weite = k.regler("weite", "Detail-Weite (Blöcke)", 16, 128, 16, 48);
+        automatisch = k.schalter("auto", "Bei Rucklern automatisch weniger Details", true);
         busch = k.schalter("busch", "Fluffige Blätter", true);
         gras = k.schalter("gras", "3D-Gras", true);
         weich = k.schalter("weich", "Weiche Übergänge", true);
         Uebergang.anmelden();
         restAn = k.schalter("rest", "Alle übrigen Blöcke schärfer", true);
         laubAn = k.schalter("laub", "Loses Laub am Boden", true);
-        laubZahl = k.regler("laubzahl", "Lose Blätter", 50, 800, 50, 300);
+        laubZahl = k.regler("laubzahl", "Lose Blätter", 50, 800, 50, 150);
         k.jedenTick(mc -> {
             // Erst umstellen, wenn das Menue zu ist, damit nicht bei jedem Klick alles neu laedt
             if (fehler != null) {
                 throw new IllegalStateException("Nachmalen ging nicht", fehler);
             }
+            naehe.tick(mc, (int) weite.wert(), automatisch.an());
             laub.tick(mc, laubAn.an(), (int) laubZahl.wert());
             if ((busch.an() != buschGeladen || weich.an() != Uebergang.an || gras.an() != grasGeladen) && mc.gui.screen() == null && mc.gui.overlay() == null) {
                 try {
@@ -138,9 +144,10 @@ public final class Natur implements Modul {
         buschGeladen = busch.an();
         grasGeladen = gras.an();
         // Muss vor dem Neuladen feststehen, weil es beim Laden der Modelle eingebaut wird
-        boolean weichNeu = weich.an() != Uebergang.an || buschGeladen != Uebergang.laub;
+        boolean weichNeu = weich.an() != Uebergang.an || buschGeladen != Uebergang.laub || grasGeladen != Uebergang.gras;
         Uebergang.an = weich.an();
         Uebergang.laub = buschGeladen;
+        Uebergang.gras = grasGeladen;
         boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER), buschGeladen, grasGeladen);
         PackRepository r = mc.getResourcePackRepository();
         boolean warAn = r.getSelectedIds().contains(ID);
@@ -170,7 +177,7 @@ public final class Natur implements Modul {
         neu |= zip("/pack.zip", ziel, true);
         // Die alten Kreuz-Modelle (bis 6.0) wieder entfernen, das Laub baut jetzt Uebergang
         neu |= zip("/busch.zip", ziel, false);
-        neu |= zip("/gras.zip", ziel, gras);
+        neu |= zip("/gras.zip", ziel, false);
         return neu;
     }
 
@@ -204,6 +211,8 @@ public final class Natur implements Modul {
         beendet = true;
         Uebergang.an = false;
         Uebergang.laub = false;
+        Uebergang.gras = false;
+        Naehe.leeren();
         laub.weg();
         Minecraft mc = k.mc();
         if (!mc.isRunning()) {

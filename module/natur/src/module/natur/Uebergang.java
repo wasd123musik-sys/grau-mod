@@ -15,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -37,6 +38,8 @@ final class Uebergang {
     private static final int GEBAUT = 1000;
 
     static volatile boolean an = false;
+    /** Kleine Halme oben auf Grasbloecken. */
+    static volatile boolean gras = false;
     /** Fluffiges Laub: ausgefranste Bueschel vor jeder freien Seite eines Blaetterblocks. */
     static volatile boolean laub = false;
     private static final Map<Block, String> LAUB = new IdentityHashMap<>();
@@ -80,7 +83,7 @@ final class Uebergang {
     static void anmelden() {
         stoffe();
         ModelLoadingPlugin.register(plugin -> {
-            if (!an && !laub) {
+            if (!an && !laub && !gras) {
                 return;
             }
             bilder = null;
@@ -91,13 +94,17 @@ final class Uebergang {
                             () -> "Natur-Pack");
                     return m.sprite().contents().name().getPath().contains("_busch") ? new LaubModell(modell, m) : modell;
                 }
-                if (!an || !STOFF.containsKey(c.state().getBlock())) {
+                if (!(an || gras && c.state().is(Blocks.GRASS_BLOCK)) || !STOFF.containsKey(c.state().getBlock())) {
                     return modell;
                 }
                 if (bilder == null) {
                     synchronized (Uebergang.class) {
                         if (bilder == null) {
-                            Material.Baked[][] b = new Material.Baked[2][RANG.length];
+                            Material.Baked[][] b = new Material.Baked[3][RANG.length];
+                            for (int i = 0; i < 3; i++) {
+                                b[2][i] = c.baker().materials().get(
+                                        new Material(Identifier.withDefaultNamespace("block/natur_halme" + i)), () -> "Natur-Pack");
+                            }
                             for (int i = 0; i < RANG.length; i++) {
                                 b[0][i] = c.baker().materials().get(material("rand", i), () -> "Natur-Pack");
                                 b[1][i] = c.baker().materials().get(material("ecke", i), () -> "Natur-Pack");
@@ -149,8 +156,15 @@ final class Uebergang {
         @Override
         public void emitQuads(QuadEmitter q, BlockAndTintGetter welt, BlockPos pos, BlockState s, RandomSource z,
                               Predicate<Direction> verdeckt) {
-            super.emitQuads(q, welt, pos, s, z, verdeckt);
             if (!laub) {
+                super.emitQuads(q, welt, pos, s, z, verdeckt);
+                return;
+            }
+            // Flaechen tief im Inneren der Krone sieht niemand: weglassen
+            super.emitQuads(q, welt, pos, s, z, d -> verdeckt.test(d) || d != null
+                    && LAUB.containsKey(welt.getBlockState(pos.relative(d)).getBlock())
+                    && LAUB.containsKey(welt.getBlockState(pos.relative(d, 2)).getBlock()));
+            if (!Naehe.nah(pos)) {
                 return;
             }
             RandomSource w = RandomSource.create(pos.asLong() * 31 + 7);
@@ -183,7 +197,7 @@ final class Uebergang {
                 q.uv(i, a > 0 ? 1 : 0, b > 0 ? 0 : 1);
                 q.color(i, -1);
             }
-            q.cullFace(null);
+            q.cullFace(d);
             q.nominalFace(d);
             q.shadeDirectionOverride(d);
             q.ambientOcclusion(TriState.FALSE);
@@ -212,6 +226,12 @@ final class Uebergang {
         public void emitQuads(QuadEmitter q, BlockAndTintGetter welt, BlockPos pos, BlockState s, RandomSource z,
                               Predicate<Direction> verdeckt) {
             super.emitQuads(q, welt, pos, s, z, verdeckt);
+            if (!Naehe.nah(pos)) {
+                return;
+            }
+            if (gras && s.is(Blocks.GRASS_BLOCK) && stoff(s, Direction.UP) == GRAS) {
+                halme(q, welt, pos);
+            }
             if (!an) {
                 return;
             }
@@ -221,6 +241,38 @@ final class Uebergang {
                     continue;
                 }
                 seite(q, welt, pos, s, seite);
+            }
+        }
+
+        /** Zwei gekreuzte Flaechen mit Halmen, zufaellig gedreht. Jeder vierte Block bleibt frei. */
+        private void halme(QuadEmitter q, BlockAndTintGetter welt, BlockPos pos) {
+            BlockState oben = welt.getBlockState(pos.above());
+            RandomSource w = RandomSource.create(pos.asLong() * 17 + 3);
+            if (w.nextInt(4) == 0 || oben.isSolidRender() || oben.is(Blocks.SNOW) || !oben.getFluidState().isEmpty()) {
+                return;
+            }
+            Material.Baked bild = bilder[2][w.nextInt(3)];
+            double dreh = w.nextFloat() * Math.PI;
+            for (int f = 0; f < 2; f++) {
+                float dx = (float) Math.cos(dreh + f * Math.PI / 2) * 0.68f;
+                float dz = (float) Math.sin(dreh + f * Math.PI / 2) * 0.68f;
+                for (int rueck = 0; rueck < 2; rueck++) {
+                    float r = rueck == 0 ? 1 : -1;
+                    for (int i = 0; i < 4; i++) {
+                        boolean hoch = i == 0 || i == 3;
+                        float seite = i < 2 ? -r : r;
+                        q.pos(i, 0.5f + dx * seite, hoch ? 1.5f : 1f, 0.5f + dz * seite);
+                        q.uv(i, seite < 0 ? 0 : 1, hoch ? 0.5f : 1);
+                        q.color(i, -1);
+                    }
+                    q.cullFace(Direction.UP);
+                    q.nominalFace(Direction.UP);
+                    q.shadeDirectionOverride(Direction.UP);
+                    q.ambientOcclusion(TriState.FALSE);
+                    q.tintIndex(0);
+                    q.materialBake(bild, MutableQuadView.BAKE_NORMALIZED);
+                    q.emit();
+                }
             }
         }
 
