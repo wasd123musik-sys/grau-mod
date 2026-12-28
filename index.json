@@ -40,13 +40,13 @@
       "id": "natur",
       "name": "Natur-Pack",
       "beschreibung": "Texture Pack für alle Blöcke, mit 3D-Gras, buschigen Blättern und losem Laub zum Wegschieben.",
-      "version": "8.3",
-      "neu": "Rieselnde Kirschblüten, raschelndes Laub, Wind, schöne Azaleen, und die Truhe flackert nicht mehr.",
+      "version": "8.4",
+      "neu": "Laub am Boden wirbelt auf, wenn du durchläufst. Dazu Kirschblüten, Rascheln, Azaleen und Truhen-Fix.",
       "klasse": "module.natur.Natur",
       "api": 1,
       "minecraft": "26.3",
-      "sha256": "db0ad756d592d313766f3997d9dd7280fd524e2b390ccc4956afdb04d74990b8",
-      "stand": "652b618275411142e1a5dc5400818299f0ae00920c70df7dda304ab025bf0fe0"
+      "sha256": "1e99ce92504f22fe4bf74c361f4c76ac9d714c6a51d5b5082c5b52e3539d32aa",
+      "stand": "ad8056dfa2e008820f1c41ad3668b2d934d6fddbec3f6432de1c9a045b83dfbe"
     },
     {
       "id": "pvp",
