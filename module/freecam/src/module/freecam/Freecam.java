@@ -55,10 +55,6 @@ public final class Freecam implements Modul {
         if (p == null || !p.isAlive()) {
             return;
         }
-        if (!k.hatRechte()) {
-            k.meldung("§cFreecam geht hier nur mit OP-Rechten");
-            return;
-        }
         // Mitten im Fallen wuerde die Figur fuer den Server in der Luft haengen bleiben
         if (!p.onGround() && !p.isInWater() && !p.isPassenger() && !p.getAbilities().flying) {
             k.meldung("§cStell dich erst auf den Boden");
@@ -131,11 +127,6 @@ public final class Freecam implements Modul {
         LocalPlayer p = mc.player;
         if (p != spieler || mc.level != welt || mc.getCameraEntity() != kamera || !p.isAlive()) {
             aus(); // gestorben, andere Welt oder Server verlassen
-            return;
-        }
-        if (!k.hatRechte()) {
-            aus();
-            k.meldung("§cKeine OP-Rechte mehr, Freecam ist aus");
             return;
         }
         if (beiSchaden.an() && p.getHealth() < leben) {
