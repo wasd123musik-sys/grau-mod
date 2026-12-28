@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.Vec3;
 
 import java.nio.file.Files;
 import java.util.function.Predicate;
@@ -33,6 +34,10 @@ public final class LadeModTest implements FabricClientGameTest {
             c.getInput().pressKey(InputConstants.KEY_J);
             warte("Fliegen laeuft", mc -> laeuft("fliegen"));
             pruefe("Datei liegt da", datei("fliegen"));
+
+            warte("Frage nach Freecam", mc -> fragt("freecam"));
+            c.getInput().pressKey(InputConstants.KEY_J);
+            warte("Freecam laeuft", mc -> laeuft("freecam"));
 
             // Kaputtes Modul darf das Spiel nicht mitreissen
             warte("Frage nach Kaputt", mc -> fragt("kaputt"));
@@ -68,6 +73,8 @@ public final class LadeModTest implements FabricClientGameTest {
             c.waitTicks(3);
             pruefe("Licht aus", !c.computeOnClient(mc -> mc.player.hasEffect(MobEffects.NIGHT_VISION)));
             c.getInput().pressKey(InputConstants.KEY_G);
+
+            freecam(welt);
 
             // Fliegen
             pruefe("vorher kein Fliegen", !c.computeOnClient(mc -> mc.player.getAbilities().mayfly));
@@ -128,6 +135,68 @@ public final class LadeModTest implements FabricClientGameTest {
             pruefe("nach Absturz: alles aus", !laeuft("fliegen") && Verwaltung.finde("fliegen").hatFehler());
         }
         LadeModClient.LOG.info("ALLES BESTANDEN");
+    }
+
+    private void freecam(TestSingleplayerContext welt) {
+        welt.getServer().runCommand("fill -4 -60 6 4 -56 6 minecraft:stone");
+        welt.getServer().runCommand("fill -4 -60 12 4 -60 12 minecraft:gold_block");
+        welt.getServer().runCommand("tp @a 0.5 -60 0.5 0 0");
+        c.waitTicks(20);
+        Vec3 ort = c.computeOnClient(mc -> mc.player.position());
+
+        c.getInput().pressKey(InputConstants.KEY_BACKSLASH);
+        c.waitTicks(3);
+        pruefe("Freecam an", c.computeOnClient(mc -> mc.getCameraEntity() != mc.player));
+        c.getInput().holdKeyFor(o -> o.keyUp, 20);
+        c.waitTicks(8);
+        double z = c.computeOnClient(mc -> mc.gameRenderer.mainCamera().position().z);
+        LadeModClient.LOG.info("Kamera bei z={}", z);
+        pruefe("Kamera durch die Wand", z > 7);
+        c.waitTicks(20);
+        c.takeScreenshot("9-freecam-hinter-wand");
+        c.getInput().holdKeyFor(o -> o.keyDown, 34);
+        c.getInput().holdKeyFor(o -> o.keyJump, 5);
+        c.waitTicks(10);
+        float dreh = c.computeOnClient(mc -> mc.getCameraEntity().getYRot());
+        c.getInput().moveCursor(60, 120);
+        c.waitTicks(3);
+        pruefe("Maus dreht die Kamera", dreh != c.computeOnClient(mc -> mc.getCameraEntity().getYRot()));
+        c.waitTicks(20);
+        c.takeScreenshot("9-freecam-koerper");
+        c.getInput().holdMouseFor(1, 5);
+        pruefe("Figur steht still", c.computeOnClient(mc -> mc.player.position()).distanceTo(ort) < 0.01);
+        pruefe("Figur dreht sich nicht", c.computeOnClient(mc -> mc.player.getYRot()) == 0f);
+        pruefe("Server sieht sie am alten Platz", welt.getServer().computeOnServer(s ->
+                s.getPlayerList().getPlayers().get(0).position()).distanceTo(ort) < 0.01);
+
+        int wesen = c.computeOnClient(mc -> mc.level.getEntityCount());
+        c.getInput().pressKey(InputConstants.KEY_BACKSLASH);
+        c.waitTicks(5);
+        pruefe("Freecam aus", c.computeOnClient(mc -> mc.getCameraEntity() == mc.player && mc.smartCull));
+        pruefe("Ersatzfigur weg", c.computeOnClient(mc -> mc.level.getEntityCount()) == wesen - 1);
+        c.getInput().holdKeyFor(o -> o.keyUp, 8);
+        c.waitTicks(3);
+        pruefe("Laufen geht wieder", c.computeOnClient(mc -> mc.player.position()).distanceTo(ort) > 0.5);
+        c.waitTicks(20);
+        c.takeScreenshot("9-freecam-aus");
+
+        // Getroffen werden holt einen zurueck
+        c.getInput().pressKey(InputConstants.KEY_BACKSLASH);
+        c.waitTicks(3);
+        pruefe("Freecam wieder an", c.computeOnClient(mc -> mc.getCameraEntity() != mc.player));
+        welt.getServer().runCommand("effect clear @a");
+        welt.getServer().runCommand("damage @a[limit=1] 2 minecraft:generic");
+        c.waitTicks(10);
+        pruefe("bei Schaden zurueck", c.computeOnClient(mc -> mc.getCameraEntity() == mc.player));
+        welt.getServer().runCommand("effect give @a minecraft:resistance infinite 4 true");
+
+        // Ausschalten im Menue, waehrend die Kamera fliegt
+        c.getInput().pressKey(InputConstants.KEY_BACKSLASH);
+        c.waitTicks(3);
+        c.runOnClient(mc -> Verwaltung.deinstallieren(Verwaltung.finde("freecam")));
+        pruefe("Deinstallieren raeumt auf", c.computeOnClient(mc -> mc.getCameraEntity() == mc.player && mc.smartCull));
+        pruefe("kein Fehler", !Verwaltung.finde("freecam").hatFehler());
+        c.waitTicks(10);
     }
 
     private static boolean fragt(String id) {

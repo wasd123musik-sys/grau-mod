@@ -1,11 +1,13 @@
+# Laeuft im Zweig "lade-mod". Fuer ein neues Release: von Hand auf main starten.
 # Baut die Lade-Mod selbst und probiert sie in einem echten Minecraft aus (mit Bildern).
 name: Lade-Mod bauen
 
 on:
   push:
-    branches: [main, lade-mod]
+    branches: [lade-mod]
     paths:
       - "lade-mod/**"
+      - "module/**"
       - ".github/workflows/lade.yml"
   workflow_dispatch:
 
