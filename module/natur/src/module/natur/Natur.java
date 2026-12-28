@@ -2,6 +2,7 @@ package module.natur;
 
 import de.lademod.api.Kontext;
 import de.lademod.api.Modul;
+import de.lademod.api.Schalter;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.PackType;
@@ -23,10 +24,28 @@ public final class Natur implements Modul {
     private static final String ORDNER = "Natur-Pack";
     private static final String ID = "file/" + ORDNER;
 
+    private Schalter busch;
+    private boolean buschGeladen;
+
     @Override
     public void start(Kontext k) throws IOException {
-        Minecraft mc = k.mc();
-        boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER));
+        busch = k.schalter("busch", "Buschige 3D-Blätter", true);
+        k.jedenTick(mc -> {
+            // Erst umstellen, wenn das Menue zu ist, damit nicht bei jedem Klick alles neu laedt
+            if (busch.an() != buschGeladen && mc.gui.screen() == null && mc.gui.overlay() == null) {
+                try {
+                    anwenden(mc);
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+        });
+        anwenden(k.mc());
+    }
+
+    private void anwenden(Minecraft mc) throws IOException {
+        buschGeladen = busch.an();
+        boolean neu = auspacken(mc.getResourcePackDirectory().resolve(ORDNER), buschGeladen);
         PackRepository r = mc.getResourcePackRepository();
         boolean warAn = r.getSelectedIds().contains(ID);
         if (warAn && !neu) {
@@ -47,18 +66,27 @@ public final class Natur implements Modul {
     }
 
     /** true, wenn sich eine Datei geaendert hat. */
-    private static boolean auspacken(Path ziel) throws IOException {
+    private static boolean auspacken(Path ziel, boolean busch) throws IOException {
         int format = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES).major();
         String meta = "{\"pack\":{\"description\":\"Natur-Pack (Lade-Mod)\",\"min_format\":" + format
                 + ",\"max_format\":" + format + "}}";
         boolean neu = schreiben(ziel.resolve("pack.mcmeta"), meta.getBytes(StandardCharsets.UTF_8));
-        InputStream in = Natur.class.getResourceAsStream("/pack.zip");
+        neu |= zip("/pack.zip", ziel, true);
+        neu |= zip("/busch.zip", ziel, busch);
+        return neu;
+    }
+
+    /** Schreibt die Dateien aus dem Archiv, oder loescht sie wieder. */
+    private static boolean zip(String name, Path ziel, boolean da) throws IOException {
+        boolean neu = false;
+        InputStream in = Natur.class.getResourceAsStream(name);
         if (in == null) {
-            throw new IOException("pack.zip fehlt im Modul");
+            throw new IOException(name + " fehlt im Modul");
         }
         try (ZipInputStream zip = new ZipInputStream(in)) {
             for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
-                neu |= schreiben(ziel.resolve(e.getName()), zip.readAllBytes());
+                Path datei = ziel.resolve(e.getName());
+                neu |= da ? schreiben(datei, zip.readAllBytes()) : Files.deleteIfExists(datei);
             }
         }
         return neu;
