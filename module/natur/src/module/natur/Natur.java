@@ -26,7 +26,7 @@ import java.util.zip.ZipInputStream;
 public final class Natur implements Modul {
     private static final String ORDNER = "Natur-Pack";
     /** Erhoehen, wenn sich der Maler aendert. */
-    private static final int REST_FASSUNG = 2;
+    private static final int REST_FASSUNG = 3;
     private static final String ID = "file/" + ORDNER;
 
     private Schalter busch;

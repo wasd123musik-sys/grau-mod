@@ -125,7 +125,7 @@ final class Maler {
                 }
                 float m;
                 if (wolle) {
-                    m = ((x / 2 + y / 2) % 2 == 0 ? 0.5f : -0.5f) * ((x + y) % 2 == 0 ? 1 : 0.4f) + rauschen(x, y, b, h, 4, 4, saat) * 0.6f;
+                    m = rauschen(x, y, b, h, 8, 8, saat) * 0.6f + rauschen(x, y, b, h, 3, 3, saat + 1) * 0.4f;
                 } else if (holz) {
                     m = rauschen(x, y, b, h, 16, 2, saat) + rauschen(x, y, b, h, 8, 1, saat + 1) * 0.5f;
                 } else if (rinde) {

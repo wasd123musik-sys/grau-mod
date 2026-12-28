@@ -217,8 +217,20 @@ def lava(M,F,fluss):
     y,x=np.mgrid[:M,:M]/M; m=2 if fluss else 1; wx,wy,g,r1,r2,f1=wellen(12,1,3*m,M),wellen(12,1,3*m,M),wellen(10,1,2*m,M),wellen(26,2*m,4*m,M),wellen(30,5*m,9*m,M),wellen(70,10*m,24*m,M,0); out=[]
     for f in range(F):
         t=f/F; yt=(y-t) if fluss else y; X=x+wx(x,yt,t)*.022/m; Y=yt+wy(x,yt,t)*.022/m
-        a,b=np.abs(r1(X,Y,t)),np.abs(r2(X,Y,t)); k=f1(X,Y,0); h=np.clip(1-a/.62,0,1)**1.25+.36*np.clip(1-b/.5,0,1)**1.6+.13*g(x,yt,t)+.045*k
+        a,b=np.abs(r1(X,Y,t)),np.abs(r2(X,Y,t)); k=f1(X,Y,0); h=np.clip(1-a/.85,0,1)**1.25+.36*np.clip(1-b/.5,0,1)**1.6+.13*g(x,yt,t)+.045*k
         o=rampe(np.clip(h,0,1.15),(0,(40,15,12)),(.16,(74,22,12)),(.36,(158,40,8)),(.58,(230,92,14)),(.8,(255,168,44)),(1.15,(255,240,168)))
         kr=np.clip(1-h/.42,0,1); q=(k*.55+b*1.1); li=np.clip(1+((q-np.roll(q,1,0))+(q-np.roll(q,1,1)))*.55,.55,1.7); out.append(o*(1-kr[...,None]+(kr*li)[...,None]))
     return bild(np.vstack(out))
 tex['lava_still']=lava(128,20,False); tex['lava_flow']=lava(128,16,True); meta['lava_still']={'animation':{'frametime':6,'interpolate':True}}; meta['lava_flow']={'animation':{'frametime':4,'interpolate':True}}
+
+# ---------- Wolle: weiche Polster mit feinen, wirren Fasern (kein regelmaessiges Muster, sonst flimmert es)
+im,d=leer(); d.rectangle((0,0,W,W),fill=(128,255))
+for i in range(1500):
+    x,y,a,L,k=R.uniform(0,W),R.uniform(0,W),R.uniform(0,TAU),R.uniform(12,30)*S,R.uniform(-2.6,2.6); v=128+R.uniform(-46,46)
+    for ox in(-W,0,W):
+        for oy in(-W,0,W):
+            if -L<x+ox<W+L and -L<y+oy<W+L: halm(d,x+ox,y+oy,L,a,k,R.uniform(1.6,3.4)*S,v)
+fas,_=klein(im); fas=(fas-fas.mean())/fas.std(); e,i,m=zellen(36); pol=np.sqrt(np.clip(e+fbm(6)*2,0,14)); hw=pol*1.1+fas*.32+fbm(5)*.5
+for n,w in zip(FA,WO):
+    h=sum(w)/765; z=np.array(w,float); tief=z*(.80 if h>.25 else .72)
+    b=relief(tief+(z-tief)*np.clip(.55+fas*.16+(pol/pol.max())*.45,0,1.25)[...,None],hw,.17); tex[n+'_wool']=fertig(b,w)
