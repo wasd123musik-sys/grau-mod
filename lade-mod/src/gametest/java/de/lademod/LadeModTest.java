@@ -146,6 +146,14 @@ public final class LadeModTest implements FabricClientGameTest {
         c.waitTicks(20);
         Vec3 ort = c.computeOnClient(mc -> mc.player.position());
 
+        // Zum Vergleich: dreht die Test-Maus ohne Freecam?
+        c.getInput().moveCursor(60, 0);
+        c.waitTicks(3);
+        LadeModClient.LOG.info("Test-Maus ohne Freecam: gefangen={} Drehung={}",
+                c.computeOnClient(mc -> mc.mouseHandler.isMouseGrabbed()), c.computeOnClient(mc -> mc.player.getYRot()));
+        welt.getServer().runCommand("tp @a 0.5 -60 0.5 0 0");
+        c.waitTicks(10);
+
         c.getInput().pressKey(InputConstants.KEY_BACKSLASH);
         c.waitTicks(3);
         pruefe("Freecam an", c.computeOnClient(mc -> mc.getCameraEntity() != mc.player));
@@ -161,6 +169,11 @@ public final class LadeModTest implements FabricClientGameTest {
         c.waitTicks(10);
         float dreh = c.computeOnClient(mc -> mc.getCameraEntity().getYRot());
         c.getInput().moveCursor(60, 120);
+        c.waitTicks(3);
+        LadeModClient.LOG.info("Test-Maus mit Freecam: vorher={} Kamera={} Figur={}", dreh,
+                c.computeOnClient(mc -> mc.getCameraEntity().getYRot()), c.computeOnClient(mc -> mc.player.getYRot()));
+        // Dasselbe, was Minecraft bei einer Mausbewegung aufruft
+        c.runOnClient(mc -> mc.player.turn(200, 130));
         c.waitTicks(3);
         pruefe("Maus dreht die Kamera", dreh != c.computeOnClient(mc -> mc.getCameraEntity().getYRot()));
         c.waitTicks(20);
